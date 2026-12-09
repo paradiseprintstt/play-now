@@ -46,6 +46,12 @@ test('next draw uses Trinidad time', () => {
   assert.equal(t.tomorrow, true);
 });
 
+test('unknown-ball draws are not counted as white', () => {
+  const s = stats([{ d: 'x', t: 0, n: 3, c: '??' }]);
+  assert.equal(s.count[3], 1);
+  assert.equal(s.balls.W, 0);
+});
+
 test('stats count white balls and megas', () => {
   const s = stats([{ d: 'x', t: 0, n: 1, c: '' }, { d: 'x', t: 1, n: 1, c: 'MBBB' }]);
   assert.equal(s.count[1], 2);

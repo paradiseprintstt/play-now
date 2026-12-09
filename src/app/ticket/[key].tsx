@@ -44,6 +44,7 @@ export default function TicketDetail() {
         <KV k="Balls" v={<DrawBalls draw={e.draw} />} />
         {e.hit.length > 0 && <KV k="Your mega ball paid" v={e.hit.map((k) => MEGA_NAMES[k]).join(', ')} />}
         <KV k="You won" v={money(e.won)} vColor={c.green} />
+        {e.draw.c === '??' && r.megas.length > 0 && <T mute size={12.5}>The mega balls for this draw aren't known, so only the 26:1 is counted. Check your mega ball with NLCB.</T>}
         <T mute size={12.5}>Approx winnings - tax may apply.</T>
       </>}
 

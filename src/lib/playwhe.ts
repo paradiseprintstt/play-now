@@ -41,11 +41,14 @@ export function codes(c: string): string[] {
   for (let i = 0; i + 1 < c.length; i += 2) out.push(c.slice(i, i + 2));
   return out;
 }
+/** Draws copied from sources that list only the number have c === '??'. */
+export const ballsUnknown = (x: Draw) => x.c === '??';
 export const megasOf = (x: Draw): MegaKey[] =>
   codes(x.c).filter((k): k is MegaKey => k === 'MB' || k === 'MU' || k === 'MX');
 
 /** A draw counts as white when it lists no balls, or lists a white ball. */
 export const isWhite = (x: Draw) => {
+  if (ballsUnknown(x)) return false;
   const cs = codes(x.c);
   return cs.length === 0 || cs.includes('WB');
 };

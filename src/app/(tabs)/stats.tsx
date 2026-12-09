@@ -58,7 +58,7 @@ export default function StatsScreen() {
         </Card>
       )}
 
-      <Card title="Ball types" sub="A draw with no balls listed counts as a white ball.">
+      <Card title="Ball types" sub="A draw with no balls listed counts as a white ball. Draws whose balls are unknown are left out.">
         <Row gap={6}>{(['W', 'GB', 'MB', 'MU', 'MX', 'BB'] as const).map((k) => <BallTag key={k} k={k} count={s.balls[k]} />)}</Row>
       </Card>
 

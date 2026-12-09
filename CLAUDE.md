@@ -17,7 +17,7 @@ Read AGENTS.md too (Expo rules: check versioned docs, use `npx expo install`, ru
 - Ball codes: WB white, GB gold, BU blue, PK pink (old promotions, ignore), MB, MU, MX, BB. No codes = white ball. Stored with WB removed.
 
 ## Data
-`src/data/draws.json` = `{updated, lastDrawNo, draws: [[date, timeIndex, number, codes]]}`. Draw #27763 = 9 Dec 2026 Midday. Known gap: 14 Nov evening to 8 Dec 2026. Source search forms use a Cloudflare bot check: do not automate them.
+`src/data/draws.json` = `{updated, lastDrawNo, draws: [[date, timeIndex, number, codes]]}`. Draw #27763 = 9 Dec 2026 Midday. Draws with c '??' came from lotteryguru.com (number only, balls unknown): 14 Nov evening to 7 Dec. Still missing: 15 Nov, 21 Nov M/Md, 28 Nov M/Md, 29 Nov, 5 Dec M/Md, 8 Dec (draw numbers prove every day had 4 draws). Source search forms use a Cloudflare bot check: do not automate them.
 
 ## Roadmap
 1. Fill the history gap; connect drawsUrl.

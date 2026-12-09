@@ -150,6 +150,7 @@ export function BallTag({ k, count }: { k: string; count?: number }) {
 }
 
 export function DrawBalls({ draw }: { draw: Draw }) {
+  if (draw.c === '??') return <View style={[styles.ball, { borderColor: '#C9D2E8', borderStyle: 'dashed' }]}><Text style={{ color: '#7A86A6', fontFamily: fonts.bodyBold, fontSize: 12 }}>Balls unknown</Text></View>;
   const cs = codes(draw.c).filter((k) => k !== 'BU' && k !== 'PK' && k !== 'WB');
   if (!cs.length) return <BallTag k="W" />;
   return <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap' }}>{cs.map((k, i) => <BallTag key={i} k={k} />)}</View>;
