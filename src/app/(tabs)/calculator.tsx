@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Screen, Card, T, H3, Row, Field, Input, Chip, Button, Stats, Stat, NumBall } from '@/components/ui';
 import { NumberPicker } from '@/components/NumberPicker';
+import { DatePicker } from '@/components/DatePicker';
 import { DRAW_NAMES, MARKS, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, megaLabel, money, pad2, ticketMath, ttNow } from '@/lib/playwhe';
 import { actions, type CalcTicket, type LineSetup, lineSetup, newCalc, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
@@ -9,14 +10,11 @@ import { useColors } from '@/lib/theme';
 const MEGA_OPTIONS: { v: MegaChoice; label: string }[] = [
   { v: 'none', label: 'None' }, { v: 'MB', label: 'Mega Ball' }, { v: 'MU', label: 'Ultra' }, { v: 'MX', label: 'Xtreme' }, { v: 'ALL', label: 'All balls' },
 ];
-const MULT_LABELS: [keyof Multipliers, string][] = [['N', 'Number'], ['MB', 'Mega Ball'], ['MU', 'Mega Ultra'], ['MX', 'Mega Xtreme'], ['BB', 'Bonus ball']];
 const dayOffset = (base: string, days: number) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
 
 export default function Calculator() {
   const calc = useStore((s) => s.calc);
   const promo = useStore((s) => s.promo);
-  useStore((s) => s.mult);
-  const [showMult, setShowMult] = useState(false);
   const M = actions.activeMult();
   const totals = calc.reduce((a, t) => { const r = slipMath(t, M); return { w: a.w + r.wagered, b: a.b + r.best, u: a.u + r.bestUp }; }, { w: 0, b: 0, u: 0 });
 
@@ -25,23 +23,9 @@ export default function Calculator() {
       <Card title="Winnings calculator" sub="Build a ticket to see what you could win per draw. Save it to track it against the results.">
         <Row>
           <Chip label="Standard payouts" on={!promo} onPress={() => actions.setPromo(false)} />
-          <Chip label="Promo / Upsize" on={promo} onPress={() => actions.setPromo(true)} />
+          <Chip label="Upsize promo" on={promo} onPress={() => actions.setPromo(true)} />
         </Row>
-        <View style={{ marginTop: 10, flexDirection: 'row' }}>
-          <Button small kind="ghost" icon={showMult ? 'chevron-up' : 'options'} label={showMult ? 'Hide multipliers' : 'Edit multipliers'} onPress={() => setShowMult(!showMult)} />
-        </View>
-        {showMult && (
-          <View style={{ marginTop: 10, gap: 10 }}>
-            <Row>{MULT_LABELS.map(([k, label]) => (
-              <Field key={k} label={`${label} ×`}>
-                <Input keyboardType="decimal-pad" defaultValue={String(M[k])} key={`${promo}-${k}-${M[k]}`}
-                  onEndEditing={(e) => { const v = parseFloat(e.nativeEvent.text); if (v > 0) actions.setMult(k, v); }} />
-              </Field>))}
-            </Row>
-            <T mute size={12.5}>Change these when a promotion pays different ratios. The Bonus ball is shown for reference and isn't added to winnings.</T>
-            <View style={{ flexDirection: 'row' }}><Button small kind="ghost" label="Reset to standard" onPress={actions.resetMult} /></View>
-          </View>
-        )}
+        <T mute size={12.5} style={{ marginTop: 8 }}>{promo ? 'Mega Mixx Upsize: Mega Ball pays $90, Ultra $120 and Xtreme $130 for each $1, on top of 26 for the number.' : 'Standard payouts: 26 for the number, plus the mega ball payout when your mega plays.'}</T>
       </Card>
 
       {calc.map((t, i) => <TicketEditor key={t.key} t={t} index={i} M={M} canRemove={calc.length > 1} />)}
@@ -100,7 +84,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
   const save = () => {
     if (!t.nums.length) return setMsg({ ok: false, text: 'Pick at least one number.' });
     if (sm.lines.some((x) => !(x.r.amt > 0))) return setMsg({ ok: false, text: 'Enter an amount for every number.' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) return setMsg({ ok: false, text: 'Enter the draw date as YYYY-MM-DD.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) return setMsg({ ok: false, text: 'Pick a draw date.' });
     if (!t.times.length) return setMsg({ ok: false, text: 'Pick at least one draw time.' });
     const n = actions.saveSlip(t);
     setMsg({ ok: true, text: `Saved ${n === 1 ? 'the ticket' : `a slip of ${n} numbers`}. Find it in My tickets.` });
@@ -169,7 +153,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
       <Row gap={6}>
         <Chip label="Today" on={t.date === today} onPress={() => up({ date: today })} />
         <Chip label="Tomorrow" on={t.date === dayOffset(today, 1)} onPress={() => up({ date: dayOffset(today, 1) })} />
-        <View style={{ flex: 1, minWidth: 130 }}><Input value={t.date} onChangeText={(v) => up({ date: v })} placeholder="YYYY-MM-DD" accessibilityLabel="Draw date" /></View>
+        <DatePicker value={t.date} onChange={(v) => up({ date: v })} />
       </Row>
       <Row gap={6} style={{ marginTop: 8 }}>
         {DRAW_NAMES.map((n, k) => <Chip key={n} label={n} on={t.times.includes(k as DrawTime)} onPress={() => toggle(k as DrawTime)} />)}

@@ -3,9 +3,10 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import { STANDARD, UPSIZE } from '../config/payouts';
 import bundled from '../data/draws.json';
 import {
-  DEFAULT_MULT, type Draw, type DrawTime, type MegaChoice, type Multipliers, type Ticket,
+  type Draw, type DrawTime, type MegaChoice, type Multipliers, type Ticket,
   drawKey, fromTuples, mergeDraws, normaliseCodes, ticketConfig,
 } from './playwhe';
 
@@ -20,7 +21,6 @@ type State = {
   ready: boolean;
   tickets: Ticket[];
   calc: CalcTicket[];
-  mult: { std: Multipliers; promo: Multipliers };
   promo: boolean;
   theme: ThemePref;
   userDraws: Draw[];
@@ -38,7 +38,7 @@ export const newCalc = (date: string): CalcTicket => ({ key: uid(), nums: [], cu
 const migrateCalc = (c: CalcTicket & { num?: number }): CalcTicket => ({ ...c, nums: c.nums ?? (c.num ? [c.num] : []), custom: c.custom ?? {} });
 
 let state: State = {
-  ready: false, tickets: [], calc: [], mult: { std: { ...DEFAULT_MULT }, promo: { ...DEFAULT_MULT } },
+  ready: false, tickets: [], calc: [], 
   promo: false, theme: 'auto', userDraws: [], syncedDraws: [], sync: { status: DRAWS_URL ? 'idle' : 'off' },
 };
 const listeners = new Set<() => void>();
@@ -62,8 +62,8 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const { tickets, calc, mult, promo, theme, userDraws, syncedDraws } = state;
-    AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, mult, promo, theme, userDraws, syncedDraws })).catch(() => {});
+    const { tickets, calc, promo, theme, userDraws, syncedDraws } = state;
+    AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, promo, theme, userDraws, syncedDraws })).catch(() => {});
   }, 250);
 }
 
@@ -85,7 +85,6 @@ export async function hydrate(today: string) {
       set({
         tickets: Array.isArray(o.tickets) ? o.tickets : [],
         calc: Array.isArray(o.calc) && o.calc.length ? o.calc.map(migrateCalc) : [newCalc(today)],
-        mult: o.mult?.std && o.mult?.promo ? o.mult : state.mult,
         promo: !!o.promo, theme: o.theme ?? 'auto',
         userDraws: Array.isArray(o.userDraws) ? o.userDraws : [],
         syncedDraws: Array.isArray(o.syncedDraws) ? o.syncedDraws : [],
@@ -101,12 +100,8 @@ export async function hydrate(today: string) {
 export const actions = {
   setTheme: (theme: ThemePref) => set({ theme }),
   setPromo: (promo: boolean) => set({ promo }),
-  setMult: (k: keyof Multipliers, v: number) => {
-    const which = state.promo ? 'promo' : 'std';
-    set({ mult: { ...state.mult, [which]: { ...state.mult[which], [k]: v } } });
-  },
-  resetMult: () => set({ mult: { ...state.mult, [state.promo ? 'promo' : 'std']: { ...DEFAULT_MULT } } }),
-  activeMult: () => ({ ...(state.promo ? state.mult.promo : state.mult.std) }),
+  /** Payouts are set in src/config/payouts.ts; users only choose Standard or Upsize. */
+  activeMult: () => ({ ...(state.promo ? UPSIZE : STANDARD) }),
 
   addCalc: (date: string) => set({ calc: [...state.calc, newCalc(date)] }),
   updateCalc: (key: string, patch: Partial<CalcTicket>) => set({ calc: state.calc.map((c) => (c.key === key ? { ...c, ...patch } : c)) }),
@@ -136,15 +131,15 @@ export const actions = {
   resetUserDraws: () => set({ userDraws: [] }),
 
   backupText: () => {
-    const { tickets, mult, promo, theme, userDraws } = state;
-    return JSON.stringify({ app: 'playnow', v: 2, tickets, mult, promo, theme, userDraws });
+    const { tickets, promo, theme, userDraws } = state;
+    return JSON.stringify({ app: 'playnow', v: 2, tickets, promo, theme, userDraws });
   },
   restore: (text: string) => {
     const o = JSON.parse(text);
     if (o.app !== 'playnow') throw new Error('not a Play Now backup');
     // v1 (web app) backups used "m" and "user" with t as a number
     const userDraws: Draw[] = (o.userDraws ?? o.user ?? []).map((x: Draw) => ({ ...x, c: normaliseCodes(x.c ?? '') }));
-    set({ tickets: o.tickets ?? [], mult: o.mult ?? o.m ?? state.mult, promo: !!o.promo, theme: o.theme ?? state.theme, userDraws });
+    set({ tickets: o.tickets ?? [], promo: !!o.promo, theme: o.theme ?? state.theme, userDraws });
     return { tickets: (o.tickets ?? []).length, draws: userDraws.length };
   },
 };

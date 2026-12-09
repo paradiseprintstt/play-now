@@ -4,7 +4,7 @@ import { Screen, Card, T, Row, Chip, Button, Input } from '@/components/ui';
 import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
-export const APP_BUILD = '1.4 (9 Dec 2026)';
+export const APP_BUILD = '1.5 (9 Dec 2026)';
 
 export default function Settings() {
   const c = useColors();
@@ -28,11 +28,10 @@ export default function Settings() {
       <Card title="Draw updates" sub={syncConfigured()
         ? 'Play Now checks for new results when you open it and every few minutes while it is open.'
         : 'Automatic updates are not connected yet. See the setup guide that came with the project.'}>
-        <T mute size={13}>{getDraws().all.length.toLocaleString('en-US')} draws loaded, including {userDraws.length} you added by hand.</T>
+        <T mute size={13}>{getDraws().all.length.toLocaleString('en-US')} draws loaded.</T>
         {sync.status === 'error' && <T size={13} color={c.red} style={{ marginTop: 4 }}>Last check failed: {sync.message}</T>}
         <Row style={{ marginTop: 10 }}>
           {syncConfigured() && <Button kind="ghost" icon="refresh" label="Check now" onPress={syncDraws} />}
-          <Button kind="danger" label="Remove draws I added" onPress={actions.resetUserDraws} disabled={!userDraws.length} />
         </Row>
       </Card>
 
