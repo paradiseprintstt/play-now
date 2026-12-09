@@ -30,9 +30,7 @@ Scan the QR code with your phone's camera (iPhone) or the Expo Go app (Android).
 1. Put this project in a GitHub repository. It can be private, but a **public** repo keeps the scheduled checks free and lets the app read the draws file without a login.
 2. In the repo, go to **Settings > Actions > General** and allow workflows to **read and write**.
 3. In the **Actions** tab, open **Update draws** and click **Run workflow** once to test it.
-4. In `app.json`, set `expo.extra.drawsUrl` to
-   `https://raw.githubusercontent.com/YOUR-NAME/YOUR-REPO/main/public/draws.json`
-   and restart the app. The Today screen will show when it last checked.
+4. `app.json` already points the app at `https://raw.githubusercontent.com/paradiseprintstt/play-now/main/public/draws.json`. The Today screen shows when it last checked.
 
 From then on, results land within about 5 to 30 minutes of each draw, and the app picks them up when it opens or every 3 minutes while it's open.
 

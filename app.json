@@ -40,7 +40,7 @@
       "typedRoutes": true
     },
     "extra": {
-      "drawsUrl": ""
+      "drawsUrl": "https://raw.githubusercontent.com/paradiseprintstt/play-now/main/public/draws.json"
     }
   }
 }
