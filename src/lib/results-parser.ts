@@ -38,11 +38,15 @@ export function parseResults(lines: string[]): { date: string | null; draws: Par
     const dn = /^Draw #\s*(\d+)$/i.exec(lines[i + 1] ?? '');
     const n = Number(lines[i + 2]);
     if (!dn || !Number.isInteger(n) || n < 1 || n > 36) continue;
-    // Ball codes come within the next few lines (after the mark's name).
+    // Ball codes follow the mark's name. The page may show them as one "WBWBMX"
+    // line or as one element per ball, so join every consecutive code line.
     let c = '';
-    for (let j = i + 3; j < Math.min(i + 6, lines.length); j++) {
+    let j = i + 3;
+    while (j < Math.min(i + 6, lines.length) && !CODES.test(lines[j].replace(/\s+/g, '').toUpperCase())) j++;
+    for (; j < lines.length; j++) {
       const s = lines[j].replace(/\s+/g, '').toUpperCase();
-      if (CODES.test(s)) { c = s; break; }
+      if (!CODES.test(s)) break;
+      c += s;
     }
     // Store the way the history does: white balls are implied, so drop WB.
     c = (c.match(/.{2}/g) ?? []).filter((k) => k !== 'WB').join('');

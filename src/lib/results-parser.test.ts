@@ -20,6 +20,11 @@ test('reads today\'s draws from the results page', () => {
   ]);
 });
 
+test('joins balls shown one per element', () => {
+  const html = '<h2>Play Whe Results for today: 09-Dec-26</h2><h3>MORNING</h3><p>Draw #27762</p><span>25</span><span>MORROCOY</span><i>WB</i><i>WB</i><i>MX</i><p>PLAY WHE JACKPOT PROMOTION</p>';
+  assert.equal(parseResults(htmlToLines(html)).draws[0].c, 'MX');
+});
+
 test('returns nothing when the page layout is unexpected', () => {
   assert.deepEqual(parseResults(htmlToLines('<p>Maintenance</p>')).draws, []);
 });
