@@ -12,7 +12,9 @@ export default function Today() {
   const sync = useStore((s) => s.sync);
   const tickets = useStore((s) => s.tickets);
   const now = ttNow();
-  const latest = all[all.length - 1];
+  // Today's draws already show at the top, so Latest draws starts from yesterday.
+  const earlier = all.filter((d) => d.d < now.date);
+  const latest = earlier[earlier.length - 1];
   const mine = slips(entries(tickets, map)).filter((s) => s.date === now.date).sort((a, b) => a.time - b.time);
 
   const syncText =
@@ -52,8 +54,8 @@ export default function Today() {
       </Card>
 
       {latest && (
-        <Card title="Latest draws">
-          {all.slice(-8).reverse().map((d) => (
+        <Card title="Previous draws">
+          {earlier.slice(-8).reverse().map((d) => (
             <View key={d.d + d.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 }}>
               <NumBall n={d.n} size={34} />
               <T mute size={13} style={{ flex: 1 }}>{fmtDate(d.d)} · {DRAW_NAMES[d.t]}</T>
