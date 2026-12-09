@@ -10,7 +10,7 @@ Play Whe companion app for Trinidad and Tobago: today's draws with a countdown, 
 | `src/lib/playwhe.ts` | Payout maths, ticket matching, stats, draw times (Trinidad time) |
 | `src/lib/store.ts` | Saved state on the phone, plus automatic draw syncing |
 | `src/lib/results-parser.ts` | Reads the public results page |
-| `src/data/draws.json` | Built-in history: 1,300 draws, 1 Jan to 9 Dec 2026. 79 draws from 14 Nov to 7 Dec have the number only (balls marked `??`); 18 draws are still missing |
+| `src/data/draws.json` | Built-in history: 1,318 draws with balls, 1 Jan to 9 Dec 2026 midday. Complete except days the source lists no draws (e.g. 8 and 9 Nov) |
 | `scripts/update-draws.mts` | Fetches new results and writes `public/draws.json` |
 | `.github/workflows/update-draws.yml` | Runs that script three times after each draw |
 
@@ -38,7 +38,7 @@ From then on, results land within about 5 to 30 minutes of each draw, and the ap
 
 **Before you rely on it:** the results come from nlcbplaywhelotto.com, which is not the official NLCB site. Check that site's terms (or ask NLCB for an official feed) before launching publicly. The script only reads the public "today" page, a dozen times a day, and never uses the site's search forms.
 
-**Filling the gap:** still missing are 15 Nov, 21 Nov (morning, midday), 28 Nov (morning, midday), 29 Nov, 5 Dec (morning, midday) and 8 Dec. Add them in Stats > Add draws or in `src/data/draws.json`.
+**Missed draws:** if the updater ever misses a draw, add it in Stats > Add draws or in `src/data/draws.json`.
 
 ## 3. Publish to the App Store and Google Play
 
