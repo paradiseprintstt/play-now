@@ -15,13 +15,17 @@ const dark: typeof light = {
 };
 export type Colors = typeof light;
 
-export const BALL_COLORS: Record<string, { bg: string; fg: string; label: string }> = {
-  W: { bg: '#FFFFFF', fg: '#334', label: 'White' },
-  GB: { bg: '#F5C542', fg: '#3A2A00', label: 'Gold' },
-  MB: { bg: '#E8531F', fg: '#FFF', label: 'Mega Ball' },
-  MU: { bg: '#7A3FD1', fg: '#FFF', label: 'Ultra' },
-  MX: { bg: '#0E8F8F', fg: '#FFF', label: 'Xtreme' },
-  BB: { bg: '#D6307F', fg: '#FFF', label: 'Bonus' },
+// Play Whe style balls: red for every Mega Mixx ball, white for white balls,
+// gold only for the old Gold Ball promotion.
+const RED = { bg: '#E31E24', fg: '#FFFFFF', ring: '#B3141A' };
+export const BALL_COLORS: Record<string, { bg: string; fg: string; ring: string; label: string }> = {
+  W: { bg: '#FFFFFF', fg: '#1B2A52', ring: '#C9D2E8', label: 'White' },
+  WB: { bg: '#FFFFFF', fg: '#1B2A52', ring: '#C9D2E8', label: 'White' },
+  GB: { bg: '#F5C542', fg: '#3A2A00', ring: '#C99A12', label: 'Gold' },
+  MB: { ...RED, label: 'Mega Ball' },
+  MU: { ...RED, label: 'Mega Ultra' },
+  MX: { ...RED, label: 'Mega Xtreme' },
+  BB: { ...RED, label: 'Mega Bonus' },
 };
 
 export const fonts = {

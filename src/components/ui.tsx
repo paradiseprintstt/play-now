@@ -140,20 +140,34 @@ export function NumBall({ n, size = 40, yellow }: { n: number; size?: number; ye
   );
 }
 
-export function BallTag({ k, count }: { k: string; count?: number }) {
-  const b = BALL_COLORS[k] ?? { bg: '#888', fg: '#fff', label: k };
+/** One round ball with its code, e.g. a red MB or a white WB. With a label, shows the name and count beside it. */
+export function BallTag({ k, count, label }: { k: string; count?: number; label?: boolean }) {
+  const c = useColors();
+  const code = k === 'W' ? 'WB' : k;
+  const b = BALL_COLORS[code] ?? { bg: '#888', fg: '#fff', ring: '#666', label: k };
+  const ball = (
+    <View accessibilityLabel={b.label} style={[styles.ballDot, { backgroundColor: b.bg, borderColor: b.ring }]}>
+      <Text style={{ color: b.fg, fontFamily: fonts.display, fontSize: 10, letterSpacing: -0.2 }}>{code}</Text>
+    </View>
+  );
+  if (!label && count === undefined) return ball;
   return (
-    <View style={[styles.ball, { backgroundColor: b.bg, borderColor: k === 'W' ? '#C9D2E8' : b.bg }]}>
-      <Text style={{ color: b.fg, fontFamily: fonts.bodyBold, fontSize: 12 }}>{b.label}{count !== undefined ? ` ${count}` : ''}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 6 }}>
+      {ball}
+      <Text style={{ color: c.ink, fontFamily: fonts.bodyBold, fontSize: 13 }}>{b.label}{count !== undefined ? ` ${count}` : ''}</Text>
     </View>
   );
 }
 
+/** The balls a draw came with, padded with white balls to three, like the results board. */
 export function DrawBalls({ draw }: { draw: Draw }) {
   if (draw.c === '??') return <View style={[styles.ball, { borderColor: '#C9D2E8', borderStyle: 'dashed' }]}><Text style={{ color: '#7A86A6', fontFamily: fonts.bodyBold, fontSize: 12 }}>Balls unknown</Text></View>;
-  const cs = codes(draw.c).filter((k) => k !== 'BU' && k !== 'PK' && k !== 'WB');
-  if (!cs.length) return <BallTag k="W" />;
-  return <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap' }}>{cs.map((k, i) => <BallTag key={i} k={k} />)}</View>;
+  const cs = codes(draw.c);
+  const gold = cs.includes('GB');
+  const megas = cs.filter((k) => k === 'MB' || k === 'MU' || k === 'MX' || k === 'BB');
+  const balls = [...(gold ? ['GB'] : []), ...megas];
+  while (balls.length < 3) balls.push('WB');
+  return <View style={{ flexDirection: 'row', gap: 4 }}>{balls.map((k, i) => <BallTag key={i} k={k} />)}</View>;
 }
 
 export function Stat({ value, label, color }: { value: string; label: string; color?: string }) {
@@ -209,6 +223,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
   input: { borderWidth: 1.5, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, fontFamily: fonts.bodyBold, fontSize: 15 },
   ball: { borderRadius: 999, paddingVertical: 3, paddingHorizontal: 9, borderWidth: 1.5 },
+  ballDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   stat: { flex: 1, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 },
   pill: { borderWidth: 1.5, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 9 },
   kv: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
