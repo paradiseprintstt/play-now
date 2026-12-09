@@ -1,0 +1,42 @@
+name: Update draws
+
+# Draws are at 10:30, 13:00, 16:00 and 19:00 Trinidad time (UTC-4).
+# The results page updates 2-5 minutes after each draw, so check three times after each one.
+# GitHub may start scheduled runs a few minutes late; that's fine here.
+on:
+  schedule:
+    - cron: '35,45,59 14 * * *'   # Morning   10:30 TT
+    - cron: '5,15,29 17 * * *'    # Midday     1:00 PM TT
+    - cron: '5,15,29 20 * * *'    # Afternoon  4:00 PM TT
+    - cron: '5,15,29 23 * * *'    # Evening    7:00 PM TT
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-draws
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch results and merge
+        run: node --experimental-strip-types scripts/update-draws.mts
+      - name: Save if anything changed
+        run: |
+          if [ -n "$(git status --porcelain public/draws.json)" ]; then
+            git config user.name "play-now-bot"
+            git config user.email "play-now-bot@users.noreply.github.com"
+            git add public/draws.json
+            git commit -m "Update draws"
+            git push
+          else
+            echo "No changes."
+          fi
