@@ -4,6 +4,8 @@ import { Screen, Card, T, Row, Chip, Button, Input } from '@/components/ui';
 import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
+export const APP_BUILD = '1.1 (9 Dec 2026)';
+
 export default function Settings() {
   const c = useColors();
   const theme = useStore((s) => s.theme);
@@ -45,6 +47,7 @@ export default function Settings() {
       </Card>
 
       <Card title="About">
+        <T mute size={12} style={{ marginBottom: 6 }}>Version {APP_BUILD}</T>
         <T mute size={13}>Play Now shows past Play Whe results and works out approximate winnings. Every draw is independent, so hot and overdue numbers are statistics, not predictions. Results come from public results pages and may have gaps. Play Now is not affiliated with NLCB. Winnings are approximate and tax may apply. Play responsibly, and only if you are of legal age.</T>
       </Card>
     </Screen>
