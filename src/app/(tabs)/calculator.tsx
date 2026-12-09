@@ -3,13 +3,11 @@ import { View } from 'react-native';
 import { Screen, Card, T, H3, Row, Field, Input, Chip, Button, Stats, Stat, NumBall } from '@/components/ui';
 import { NumberPicker } from '@/components/NumberPicker';
 import { DatePicker } from '@/components/DatePicker';
+import { MegaPicker } from '@/components/MegaPicker';
 import { DRAW_NAMES, MARKS, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, megaLabel, money, pad2, ticketMath, ttNow } from '@/lib/playwhe';
 import { actions, type CalcTicket, type LineSetup, lineSetup, newCalc, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
-const MEGA_OPTIONS: { v: MegaChoice; label: string }[] = [
-  { v: 'none', label: 'None' }, { v: 'MB', label: 'Mega Ball' }, { v: 'MU', label: 'Ultra' }, { v: 'MX', label: 'Xtreme' }, { v: 'ALL', label: 'All balls' },
-];
 const dayOffset = (base: string, days: number) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
 
 export default function Calculator() {
@@ -107,7 +105,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
         {t.mega !== 'none' && <Field label={`Mega amount${t.mega === 'ALL' ? ' per ball' : ''} ($)`}><Input keyboardType="decimal-pad" value={t.megaAmt} onChangeText={(v) => up({ megaAmt: v })} /></Field>}
       </Row>
       <H3>Mega Mixx ball</H3>
-      <Row gap={6}>{MEGA_OPTIONS.map((o) => <Chip key={o.v} label={o.label} on={t.mega === o.v} onPress={() => up({ mega: o.v })} />)}</Row>
+      <MegaPicker value={t.mega} onChange={(v) => up({ mega: v })} />
       {capped && <T mute size={12.5} style={{ marginTop: 6 }}>The mega amount can't be more than the number amount, so {money(shared.megaAmt)} is used.</T>}
       {t.mega === 'ALL' && <T mute size={12.5} style={{ marginTop: 6 }}>All balls plays each number three times, once with each of {Object.values(MEGA_NAMES).join(', ')}.</T>}
 
@@ -132,7 +130,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
                       <Field label="Amount ($)"><Input keyboardType="decimal-pad" value={l.amt} onChangeText={(v) => setCustom(n, { amt: v })} /></Field>
                       {l.mega !== 'none' && <Field label="Mega amount ($)"><Input keyboardType="decimal-pad" value={l.megaAmt} onChangeText={(v) => setCustom(n, { megaAmt: v })} /></Field>}
                     </Row>
-                    <Row gap={6}>{MEGA_OPTIONS.map((o) => <Chip key={o.v} label={o.label} on={l.mega === o.v} onPress={() => setCustom(n, { mega: o.v })} />)}</Row>
+                    <MegaPicker value={l.mega} onChange={(v) => setCustom(n, { mega: v })} />
                     {own && <View style={{ flexDirection: 'row' }}><Button small kind="ghost" label="Use the shared setup" onPress={() => clearCustom(n)} /></View>}
                   </View>
                 )}
