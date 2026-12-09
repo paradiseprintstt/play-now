@@ -16,6 +16,7 @@ export type Ticket = {
   date: string; // YYYY-MM-DD
   times: DrawTime[];
   m: Multipliers; // ratios at the time it was saved
+  slipId?: string; // tickets saved together from one slip share this
 };
 
 export const DRAW_NAMES = ['Morning', 'Midday', 'Afternoon', 'Evening'] as const;
@@ -191,3 +192,28 @@ export function fmtDate(s: string) {
   const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()];
   return `${wd} ${d.getUTCDate()} ${mo}`;
 }
+
+// ---------- slips ----------
+/** A slip = every number saved together, for one draw time. */
+export type Slip = { key: string; date: string; time: DrawTime; entries: Entry[]; status: Status; won: number; nums: number[]; wagered: number };
+
+export const slipKeyOf = (t: Ticket) => t.slipId ?? t.id;
+
+export function slips(list: Entry[]): Slip[] {
+  const map = new Map<string, Slip>();
+  for (const e of list) {
+    const k = `${slipKeyOf(e.ticket)}|${e.time}`;
+    let s = map.get(k);
+    if (!s) { s = { key: k, date: e.ticket.date, time: e.time, entries: [], status: 'lost', won: 0, nums: [], wagered: 0 }; map.set(k, s); }
+    s.entries.push(e);
+    s.won += e.won;
+    s.wagered += ticketMath(e.ticket, e.ticket.m).wagered;
+    if (!s.nums.includes(e.ticket.num)) s.nums.push(e.ticket.num);
+  }
+  for (const s of map.values()) {
+    s.status = s.entries.some((e) => e.status === 'pending') ? 'pending' : s.entries.some((e) => e.status === 'won') ? 'won' : 'lost';
+  }
+  return [...map.values()];
+}
+
+export const pad2 = (n: number) => String(n).padStart(2, '0');

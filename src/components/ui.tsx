@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { BALL_COLORS, fonts, useColors } from '@/lib/theme';
-import { DRAW_CLOCK, DRAW_NAMES, type Draw, codes, fmtCountdown, nextDraw, entries } from '@/lib/playwhe';
+import { DRAW_CLOCK, DRAW_NAMES, type Draw, codes, fmtCountdown, nextDraw, entries, slips } from '@/lib/playwhe';
 import { useDraws, useStore } from '@/lib/store';
 
 export const tap = () => Haptics.selectionAsync().catch(() => {});
@@ -16,7 +16,7 @@ export function TopBar() {
   const insets = useSafeAreaInsets();
   const tickets = useStore((s) => s.tickets);
   const { map } = useDraws();
-  const pending = entries(tickets, map).filter((e) => e.status === 'pending').length;
+  const pending = slips(entries(tickets, map)).filter((s) => s.status === 'pending').length;
   return (
     <View style={{ backgroundColor: c.blue, paddingTop: insets.top + 8 }}>
       <View style={styles.topRow}>

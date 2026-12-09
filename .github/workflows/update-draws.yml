@@ -5,10 +5,13 @@ name: Update draws
 # GitHub may start scheduled runs a few minutes late; that's fine here.
 on:
   schedule:
-    - cron: '35,45,59 14 * * *'   # Morning   10:30 TT
-    - cron: '5,15,29 17 * * *'    # Midday     1:00 PM TT
-    - cron: '5,15,29 20 * * *'    # Afternoon  4:00 PM TT
-    - cron: '5,15,29 23 * * *'    # Evening    7:00 PM TT
+    # Every 5 minutes for ~45 minutes after each draw. GitHub often starts
+    # scheduled runs late or skips one when busy, so frequent checks keep it reliable.
+    - cron: '35-55/5 14 * * *'    # Morning   10:30 TT
+    - cron: '0-15/5 15 * * *'
+    - cron: '3-48/5 17 * * *'     # Midday     1:00 PM TT
+    - cron: '3-48/5 20 * * *'     # Afternoon  4:00 PM TT
+    - cron: '3-48/5 23 * * *'     # Evening    7:00 PM TT
   workflow_dispatch: {}
 
 permissions:

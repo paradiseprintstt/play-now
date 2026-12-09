@@ -1,7 +1,8 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Screen, Card, T, Stats, Stat, Button, NumBall, Pill } from '@/components/ui';
-import { DRAW_NAMES, entries, fmtDate, megaLabel, money } from '@/lib/playwhe';
+import { Screen, Card, T, Stats, Stat, Button } from '@/components/ui';
+import { SlipRow } from '@/components/SlipRow';
+import { entries, money, slipKeyOf, slips } from '@/lib/playwhe';
 import { useDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
@@ -14,7 +15,9 @@ export default function Tickets() {
   const total = won.reduce((s, e) => s + e.won, 0);
   const lost = en.filter((e) => e.status === 'lost').length;
   const pending = en.length - won.length - lost;
-  const recent = [...tickets].sort((a, b) => b.created - a.created).slice(0, 5);
+  const allSlips = slips(en);
+  const created = (k: string) => Math.max(...tickets.filter((t) => slipKeyOf(t) === k.split('|')[0]).map((t) => t.created));
+  const recent = [...allSlips].sort((x, y) => created(y.key) - created(x.key) || y.time - x.time).slice(0, 5);
 
   return (
     <Screen>
@@ -33,24 +36,7 @@ export default function Tickets() {
 
       <Card title="5 most recent tickets">
         {recent.length === 0 && <T mute>No tickets yet. Build one in the Calculator and save it.</T>}
-        {recent.map((t) => (
-          <View key={t.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line, gap: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <NumBall n={t.num} />
-              <View style={{ flex: 1 }}>
-                <T bold>{money(t.amt)} on {t.num}</T>
-                <T mute size={13}>{megaLabel(t)} · {fmtDate(t.date)}</T>
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {en.filter((e) => e.ticket === t).map((e) => (
-                <Pressable key={e.time} onPress={() => router.push({ pathname: '/ticket/[key]', params: { key: `${t.id}|${e.time}` } })}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button">
-                  <T size={13}>{DRAW_NAMES[e.time]}</T><Pill status={e.status} won={money(e.won)} />
-                </Pressable>))}
-            </View>
-          </View>
-        ))}
+        <View style={{ gap: 8 }}>{recent.map((s) => <SlipRow key={s.key} s={s} />)}</View>
         <T mute size={12.5} style={{ marginTop: 10 }}>Older tickets are in My tickets at the top right.</T>
       </Card>
     </Screen>

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Screen, Card, T, H3, Row, Field, Input, Chip, Button, Stats, Stat } from '@/components/ui';
+import { Screen, Card, T, H3, Row, Field, Input, Chip, Button, Stats, Stat, NumBall } from '@/components/ui';
 import { NumberPicker } from '@/components/NumberPicker';
-import { DRAW_NAMES, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, money, ticketMath, ttNow } from '@/lib/playwhe';
-import { actions, type CalcTicket, useStore } from '@/lib/store';
+import { DRAW_NAMES, MARKS, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, megaLabel, money, pad2, ticketMath, ttNow } from '@/lib/playwhe';
+import { actions, type CalcTicket, type LineSetup, lineSetup, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
 const MEGA_OPTIONS: { v: MegaChoice; label: string }[] = [
@@ -18,7 +18,7 @@ export default function Calculator() {
   useStore((s) => s.mult);
   const [showMult, setShowMult] = useState(false);
   const M = actions.activeMult();
-  const totals = calc.reduce((a, t) => { const r = ticketMath({ amt: +t.amt, mega: t.mega, megaAmt: +t.megaAmt }, M); return { w: a.w + r.wagered, b: a.b + r.ifPlays, u: a.u + r.upTo }; }, { w: 0, b: 0, u: 0 });
+  const totals = calc.reduce((a, t) => { const r = slipMath(t, M); return { w: a.w + r.wagered, b: a.b + r.best, u: a.u + r.bestUp }; }, { w: 0, b: 0, u: 0 });
 
   return (
     <Screen>
@@ -51,7 +51,7 @@ export default function Calculator() {
       <Card title="All tickets">
         <Stats>
           <Stat value={money(totals.w)} label="Wagered" />
-          <Stat value={money(totals.b)} label="If numbers play" />
+          <Stat value={money(totals.b)} label="Best line plays" />
           <Stat value={money(totals.u)} label="Up to" />
         </Stats>
         <T mute size={12.5} style={{ marginTop: 8 }}>Approx winnings, tax may apply.</T>
@@ -60,45 +60,98 @@ export default function Calculator() {
   );
 }
 
+function slipMath(t: CalcTicket, M: Multipliers) {
+  const lines = t.nums.map((n) => { const l = lineSetup(t, n); return { n, l, r: ticketMath({ amt: +l.amt, mega: l.mega, megaAmt: +l.megaAmt }, M) }; });
+  return {
+    lines,
+    wagered: lines.reduce((s, x) => s + x.r.wagered, 0),
+    best: lines.reduce((m, x) => Math.max(m, x.r.ifPlays), 0),   // only one number can play per draw
+    bestUp: lines.reduce((m, x) => Math.max(m, x.r.upTo), 0),
+  };
+}
+
 function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number; M: Multipliers; canRemove: boolean }) {
   const c = useColors();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const r = ticketMath({ amt: +t.amt, mega: t.mega, megaAmt: +t.megaAmt }, M);
+  const [editing, setEditing] = useState<number | null>(null);
   const up = (p: Partial<CalcTicket>) => { setMsg(null); actions.updateCalc(t.key, p); };
   const today = ttNow().date;
   const toggle = (k: DrawTime) => up({ times: t.times.includes(k) ? t.times.filter((x) => x !== k) : [...t.times, k].sort() as DrawTime[] });
-  const capped = t.mega !== 'none' && +t.megaAmt > r.amt;
+  const sm = slipMath(t, M);
+  const shared = ticketMath({ amt: +t.amt, mega: t.mega, megaAmt: +t.megaAmt }, M);
+  const capped = t.mega !== 'none' && +t.megaAmt > shared.amt;
+  const many = t.nums.length > 1;
+  const setNums = (nums: number[]) => {
+    const custom = Object.fromEntries(Object.entries(t.custom).filter(([k]) => nums.includes(Number(k))));
+    up({ nums, custom });
+  };
+  const setCustom = (n: number, p: Partial<LineSetup>) => up({ custom: { ...t.custom, [String(n)]: { ...lineSetup(t, n), ...p } } });
+  const clearCustom = (n: number) => { const custom = { ...t.custom }; delete custom[String(n)]; up({ custom }); setEditing(null); };
 
   const save = () => {
-    if (!(r.amt > 0)) return setMsg({ ok: false, text: 'Enter an amount on the number.' });
+    if (!t.nums.length) return setMsg({ ok: false, text: 'Pick at least one number.' });
+    if (sm.lines.some((x) => !(x.r.amt > 0))) return setMsg({ ok: false, text: 'Enter an amount for every number.' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) return setMsg({ ok: false, text: 'Enter the draw date as YYYY-MM-DD.' });
     if (!t.times.length) return setMsg({ ok: false, text: 'Pick at least one draw time.' });
-    actions.saveTicket(t, r.amt, r.megaAmt);
-    setMsg({ ok: true, text: 'Saved. Find it in My tickets.' });
+    const n = actions.saveSlip(t);
+    setMsg({ ok: true, text: `Saved ${n === 1 ? 'the ticket' : `a slip of ${n} numbers`}. Find it in My tickets.` });
   };
 
   return (
     <Card accent>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <T bold size={17}>Ticket {index + 1}</T>
+        <T bold size={17}>Ticket {index + 1}{many ? ` · ${t.nums.length} numbers` : ''}</T>
         {canRemove && <Button small kind="danger" label="Remove" onPress={() => actions.removeCalc(t.key)} />}
       </View>
-      <NumberPicker value={t.num} onChange={(n) => up({ num: n })} />
-      <Row style={{ marginTop: 10 }}>
+      <NumberPicker value={t.nums} onChange={setNums} />
+
+      <H3>{many ? 'For every number' : 'Your play'}</H3>
+      <Row>
         <Field label="Amount on number ($)"><Input keyboardType="decimal-pad" value={t.amt} onChangeText={(v) => up({ amt: v })} /></Field>
         {t.mega !== 'none' && <Field label={`Mega amount${t.mega === 'ALL' ? ' per ball' : ''} ($)`}><Input keyboardType="decimal-pad" value={t.megaAmt} onChangeText={(v) => up({ megaAmt: v })} /></Field>}
       </Row>
       <H3>Mega Mixx ball</H3>
       <Row gap={6}>{MEGA_OPTIONS.map((o) => <Chip key={o.v} label={o.label} on={t.mega === o.v} onPress={() => up({ mega: o.v })} />)}</Row>
+      {capped && <T mute size={12.5} style={{ marginTop: 6 }}>The mega amount can't be more than the number amount, so {money(shared.megaAmt)} is used.</T>}
+      {t.mega === 'ALL' && <T mute size={12.5} style={{ marginTop: 6 }}>All balls plays each number three times, once with each of {Object.values(MEGA_NAMES).join(', ')}.</T>}
+
+      {many && (
+        <View style={{ marginTop: 12, gap: 6 }}>
+          <H3>Each number</H3>
+          {sm.lines.map(({ n, l, r }) => {
+            const own = !!t.custom[String(n)];
+            return (
+              <View key={n} style={{ borderWidth: 1, borderColor: own ? c.blue2 : c.line, borderRadius: 14, padding: 10, gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <NumBall n={n} size={34} />
+                  <View style={{ flex: 1 }}>
+                    <T bold size={14}>{money(r.amt)} on {pad2(n)} {MARKS[n]}</T>
+                    <T mute size={12.5}>{megaLabel({ amt: r.amt, mega: l.mega, megaAmt: r.megaAmt })} · {money(r.wagered)} played</T>
+                  </View>
+                  <Button small kind="ghost" label={editing === n ? 'Done' : 'Change'} onPress={() => setEditing(editing === n ? null : n)} />
+                </View>
+                {editing === n && (
+                  <View style={{ gap: 8 }}>
+                    <Row>
+                      <Field label="Amount ($)"><Input keyboardType="decimal-pad" value={l.amt} onChangeText={(v) => setCustom(n, { amt: v })} /></Field>
+                      {l.mega !== 'none' && <Field label="Mega amount ($)"><Input keyboardType="decimal-pad" value={l.megaAmt} onChangeText={(v) => setCustom(n, { megaAmt: v })} /></Field>}
+                    </Row>
+                    <Row gap={6}>{MEGA_OPTIONS.map((o) => <Chip key={o.v} label={o.label} on={l.mega === o.v} onPress={() => setCustom(n, { mega: o.v })} />)}</Row>
+                    {own && <View style={{ flexDirection: 'row' }}><Button small kind="ghost" label="Use the shared setup" onPress={() => clearCustom(n)} /></View>}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      )}
 
       <Stats>
-        <Stat value={money(r.wagered)} label="Wagered" />
-        <Stat value={money(r.ifPlays)} label={`If ${t.num} plays`} />
-        <Stat value={money(r.upTo)} label={r.megas.length ? 'Up to, with mega' : 'Up to'} color={c.green} />
+        <Stat value={money(sm.wagered)} label={many ? 'Slip wagered' : 'Wagered'} />
+        <Stat value={money(sm.best)} label={many ? 'If one plays' : t.nums.length ? `If ${t.nums[0]} plays` : 'If it plays'} />
+        <Stat value={money(sm.bestUp)} label="Up to, with mega" color={c.green} />
       </Stats>
-      {capped && <T mute size={12.5} style={{ marginTop: 6 }}>The mega amount can't be more than the number amount, so {money(r.megaAmt)} is used.</T>}
-      {t.mega === 'ALL' && <T mute size={12.5} style={{ marginTop: 6 }}>All balls uses three number lines of {money(r.amt)}, one each for {Object.values(MEGA_NAMES).join(', ')}.</T>}
-      <T mute size={12.5} style={{ marginTop: 6 }}>Per draw. Approx winnings, tax may apply.</T>
+      <T mute size={12.5} style={{ marginTop: 6 }}>Per draw. Only one number plays each draw, so the most you can win is your best line. Approx winnings, tax may apply.</T>
 
       <H3>Save to My tickets</H3>
       <Row gap={6}>
@@ -111,7 +164,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
         <Chip label="All draws" on={t.times.length === 4} onPress={() => up({ times: t.times.length === 4 ? [] : [0, 1, 2, 3] })} />
       </Row>
       <Row style={{ marginTop: 12 }}>
-        <Button icon="bookmark" label="Save to My tickets" onPress={save} />
+        <Button icon="bookmark" label={many ? 'Save slip' : 'Save to My tickets'} onPress={save} />
         <Button kind="ghost" icon="copy" label="Duplicate" onPress={() => actions.duplicateCalc(t.key)} />
       </Row>
       {msg && <T bold size={13} color={msg.ok ? c.green : c.red} style={{ marginTop: 8 }}>{msg.text}</T>}

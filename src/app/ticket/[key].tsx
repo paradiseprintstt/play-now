@@ -2,63 +2,68 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Sheet } from '@/components/Sheet';
-import { Button, DrawBalls, H3, KV, NumBall, T } from '@/components/ui';
-import { DRAW_CLOCK, DRAW_NAMES, MARKS, MEGA_NAMES, entries, fmtDate, megaLabel, money, ticketMath } from '@/lib/playwhe';
+import { Button, DrawBalls, H3, KV, NumBall, Pill, T } from '@/components/ui';
+import { DRAW_CLOCK, DRAW_NAMES, MARKS, MEGA_NAMES, entries, fmtDate, megaLabel, money, pad2, slips, slipKeyOf, ticketMath } from '@/lib/playwhe';
 import { actions, useDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
-export default function TicketDetail() {
+export default function SlipDetail() {
   const c = useColors();
   const { key } = useLocalSearchParams<{ key: string }>();
-  const [id, timeStr] = String(key ?? '').split('|');
+  const [slipKey] = String(key ?? '').split('|');
   const tickets = useStore((s) => s.tickets);
   const { map } = useDraws();
   const [confirm, setConfirm] = useState(false);
-  const e = entries(tickets.filter((t) => t.id === id), map).find((x) => String(x.time) === timeStr);
+  const s = slips(entries(tickets.filter((t) => slipKeyOf(t) === slipKey), map)).find((x) => x.key === key);
+  if (!s) return <Sheet title="Ticket" back><T mute>This ticket was removed.</T></Sheet>;
 
-  if (!e) return <Sheet title="Ticket" back><T mute>This ticket was removed.</T></Sheet>;
-  const t = e.ticket, r = ticketMath(t, t.m);
+  const draw = s.entries[0].draw;
+  const times = s.entries[0].ticket.times.length;
+  const best = Math.max(...s.entries.map((e) => ticketMath(e.ticket, e.ticket.m).ifPlays));
+  const bestUp = Math.max(...s.entries.map((e) => ticketMath(e.ticket, e.ticket.m).upTo));
 
   return (
-    <Sheet title={`Ticket ${t.num}`} back>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <NumBall n={t.num} size={48} />
-        <View><T bold size={17}>{fmtDate(t.date)}, {DRAW_NAMES[e.time]}</T><T mute>{DRAW_CLOCK[e.time]} · {MARKS[t.num]}</T></View>
-      </View>
+    <Sheet title={s.nums.length > 1 ? `Slip of ${s.nums.length}` : `Ticket ${s.nums[0]}`} back>
+      <T bold size={17}>{fmtDate(s.date)}, {DRAW_NAMES[s.time]}</T>
+      <T mute>{DRAW_CLOCK[s.time]}</T>
 
-      <H3>Wagered</H3>
-      <KV k={`On number ${t.num}${t.mega === 'ALL' ? ' (3 lines)' : ''}`} v={money(r.lines * r.amt)} />
-      {r.megas.length > 0 && <KV k={megaLabel(t)} v={money(r.megas.length * r.megaAmt)} />}
-      <KV k="Total wagered" v={money(r.wagered)} />
+      {draw && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          <T mute>Drawn:</T><NumBall n={draw.n} size={34} yellow /><T bold>{MARKS[draw.n]}</T><DrawBalls draw={draw} />
+        </View>
+      )}
 
-      {e.status === 'pending' && <>
-        <H3>Expected winnings</H3>
-        <KV k={`If ${t.num} plays`} v={money(r.ifPlays)} />
-        {r.megas.length > 0 && <KV k={`Up to, with your mega ball${r.megas.length > 1 ? 's' : ''}`} v={money(r.upTo)} vColor={c.green} />}
+      <H3>Your numbers</H3>
+      {s.entries.map((e) => {
+        const r = ticketMath(e.ticket, e.ticket.m);
+        return (
+          <View key={e.ticket.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line }}>
+            <NumBall n={e.ticket.num} size={36} />
+            <View style={{ flex: 1 }}>
+              <T bold size={14}>{pad2(e.ticket.num)} {MARKS[e.ticket.num]}</T>
+              <T mute size={12.5}>{money(r.lines * r.amt)} on number · {megaLabel(e.ticket)}</T>
+              {e.hit.length > 0 && <T size={12.5} color={c.green}>{e.hit.map((k) => MEGA_NAMES[k]).join(', ')} paid</T>}
+            </View>
+            <Pill status={e.status} won={money(e.won)} />
+          </View>
+        );
+      })}
+
+      <H3>Totals</H3>
+      <KV k="Total wagered" v={money(s.wagered)} />
+      {s.status === 'pending' && <>
+        <KV k="If one of your numbers plays" v={money(best)} />
+        <KV k="Up to, with mega balls" v={money(bestUp)} vColor={c.green} />
         <T mute size={12.5}>Waiting for this draw. Approx winnings - tax may apply.</T>
       </>}
-
-      {e.status === 'won' && e.draw && <>
-        <H3>Result</H3>
-        <KV k="Number drawn" v={`${e.draw.n} ${MARKS[e.draw.n]}`} />
-        <KV k="Balls" v={<DrawBalls draw={e.draw} />} />
-        {e.hit.length > 0 && <KV k="Your mega ball paid" v={e.hit.map((k) => MEGA_NAMES[k]).join(', ')} />}
-        <KV k="You won" v={money(e.won)} vColor={c.green} />
-        {e.draw.c === '??' && r.megas.length > 0 && <T mute size={12.5}>The mega balls for this draw aren't known, so only the 26:1 is counted. Check your mega ball with NLCB.</T>}
-        <T mute size={12.5}>Approx winnings - tax may apply.</T>
-      </>}
-
-      {e.status === 'lost' && e.draw && <>
-        <H3>Result</H3>
-        <KV k="Number drawn" v={`${e.draw.n} ${MARKS[e.draw.n]}`} />
-        <T bold color={c.red} style={{ marginTop: 6 }}>This ticket didn't win.</T>
-      </>}
+      {s.status === 'won' && <><KV k="You won" v={money(s.won)} vColor={c.green} /><T mute size={12.5}>Approx winnings - tax may apply.</T></>}
+      {s.status === 'lost' && <T bold color={c.red} style={{ marginTop: 6 }}>This slip didn't win.</T>}
 
       <View style={{ flexDirection: 'row', marginTop: 18 }}>
-        <Button kind="danger" icon="trash" label={confirm ? 'Tap again to remove' : 'Remove ticket'}
-          onPress={() => { if (!confirm) return setConfirm(true); actions.removeTicket(t.id); router.back(); }} />
+        <Button kind="danger" icon="trash" label={confirm ? 'Tap again to remove' : s.nums.length > 1 ? 'Remove slip' : 'Remove ticket'}
+          onPress={() => { if (!confirm) return setConfirm(true); actions.removeSlip(slipKey); router.back(); }} />
       </View>
-      {t.times.length > 1 && <T mute size={12.5}>Removing deletes all {t.times.length} draw times on this ticket.</T>}
+      {times > 1 && <T mute size={12.5}>Removing deletes this {s.nums.length > 1 ? 'slip' : 'ticket'} for all {times} draw times.</T>}
     </Sheet>
   );
 }

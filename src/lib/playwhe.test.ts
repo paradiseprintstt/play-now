@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_MULT as M, ticketMath, entries, drawKey, parseLine, nextDraw, stats, type Ticket, type Draw } from './playwhe.ts';
+import { DEFAULT_MULT as M, ticketMath, entries, drawKey, parseLine, nextDraw, stats, slips, type Ticket, type Draw } from './playwhe.ts';
 
 test('all balls $5 / $5 per ball matches the original app', () => {
   const r = ticketMath({ amt: 5, mega: 'ALL', megaAmt: 5 }, M);
@@ -28,6 +28,17 @@ test('ticket on another number is lost', () => {
   const t: Ticket = { id: 'b', created: 0, num: 10, amt: 5, mega: 'none', megaAmt: 0, date: '2026-11-14', times: [0], m: M };
   const draws = new Map<string, Draw>([[drawKey('2026-11-14', 0), { d: '2026-11-14', t: 0, n: 9, c: 'MB' }]]);
   assert.equal(entries([t], draws)[0].status, 'lost');
+});
+
+test('a slip groups its numbers and wins if any number plays', () => {
+  const base = { created: 0, amt: 3, mega: 'MB' as const, megaAmt: 3, date: '2026-12-09', times: [1 as const], m: M, slipId: 's1' };
+  const ts: Ticket[] = [{ ...base, id: 'a', num: 2 }, { ...base, id: 'b', num: 34 }];
+  const draws = new Map<string, Draw>([[drawKey('2026-12-09', 1), { d: '2026-12-09', t: 1, n: 34, c: '' }]]);
+  const [s] = slips(entries(ts, draws));
+  assert.deepEqual(s.nums, [2, 34]);
+  assert.equal(s.status, 'won');
+  assert.equal(s.won, 78);
+  assert.equal(s.wagered, 12);
 });
 
 test('parses pasted lines, white-ball draws included', () => {

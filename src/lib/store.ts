@@ -6,10 +6,13 @@ import Constants from 'expo-constants';
 import bundled from '../data/draws.json';
 import {
   DEFAULT_MULT, type Draw, type DrawTime, type MegaChoice, type Multipliers, type Ticket,
-  drawKey, fromTuples, mergeDraws, normaliseCodes,
+  drawKey, fromTuples, mergeDraws, normaliseCodes, ticketConfig,
 } from './playwhe';
 
-export type CalcTicket = { key: string; num: number; amt: string; mega: MegaChoice; megaAmt: string; date: string; times: DrawTime[] };
+export type LineSetup = { amt: string; mega: MegaChoice; megaAmt: string };
+/** A slip being built in the calculator: several numbers sharing one setup, with optional per-number changes. */
+export type CalcTicket = LineSetup & { key: string; nums: number[]; custom: Record<string, LineSetup>; date: string; times: DrawTime[] };
+export const lineSetup = (c: CalcTicket, n: number): LineSetup => c.custom[String(n)] ?? { amt: c.amt, mega: c.mega, megaAmt: c.megaAmt };
 export type ThemePref = 'auto' | 'light' | 'dark';
 export type SyncState = { status: 'idle' | 'syncing' | 'ok' | 'error' | 'off'; at?: number; message?: string; added?: number };
 
@@ -30,7 +33,9 @@ const BUNDLED: Draw[] = fromTuples((bundled as unknown as { draws: [string, numb
 const DRAWS_URL: string | undefined = (Constants.expoConfig?.extra as { drawsUrl?: string } | undefined)?.drawsUrl;
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-export const newCalc = (date: string): CalcTicket => ({ key: uid(), num: 10, amt: '5', mega: 'none', megaAmt: '5', date, times: [] });
+export const newCalc = (date: string): CalcTicket => ({ key: uid(), nums: [], custom: {}, amt: '5', mega: 'none', megaAmt: '5', date, times: [] });
+// Calculator tickets saved before slips existed had a single `num`.
+const migrateCalc = (c: CalcTicket & { num?: number }): CalcTicket => ({ ...c, nums: c.nums ?? (c.num ? [c.num] : []), custom: c.custom ?? {} });
 
 let state: State = {
   ready: false, tickets: [], calc: [], mult: { std: { ...DEFAULT_MULT }, promo: { ...DEFAULT_MULT } },
@@ -79,7 +84,7 @@ export async function hydrate(today: string) {
       const o = JSON.parse(raw);
       set({
         tickets: Array.isArray(o.tickets) ? o.tickets : [],
-        calc: Array.isArray(o.calc) && o.calc.length ? o.calc : [newCalc(today)],
+        calc: Array.isArray(o.calc) && o.calc.length ? o.calc.map(migrateCalc) : [newCalc(today)],
         mult: o.mult?.std && o.mult?.promo ? o.mult : state.mult,
         promo: !!o.promo, theme: o.theme ?? 'auto',
         userDraws: Array.isArray(o.userDraws) ? o.userDraws : [],
@@ -108,16 +113,23 @@ export const actions = {
   duplicateCalc: (key: string) => {
     const i = state.calc.findIndex((c) => c.key === key);
     if (i < 0) return;
-    const copy = { ...state.calc[i], key: uid(), times: [...state.calc[i].times] };
+    const copy = { ...state.calc[i], key: uid(), nums: [...state.calc[i].nums], custom: { ...state.calc[i].custom }, times: [...state.calc[i].times] };
     set({ calc: [...state.calc.slice(0, i + 1), copy, ...state.calc.slice(i + 1)] });
   },
   removeCalc: (key: string) => state.calc.length > 1 && set({ calc: state.calc.filter((c) => c.key !== key) }),
 
-  saveTicket: (c: CalcTicket, amt: number, megaAmt: number) => {
-    const t: Ticket = { id: uid(), created: Date.now(), num: c.num, amt, mega: c.mega, megaAmt, date: c.date, times: [...c.times], m: actions.activeMult() };
-    set({ tickets: [...state.tickets, t] });
-    return t;
+  /** Saves every number on the slip as its own line, linked by one slipId. */
+  saveSlip: (c: CalcTicket) => {
+    const slipId = uid(), created = Date.now(), m = actions.activeMult();
+    const lines: Ticket[] = c.nums.map((num) => {
+      const s = lineSetup(c, num);
+      const cfg = ticketConfig({ amt: Number(s.amt), mega: s.mega, megaAmt: Number(s.megaAmt) });
+      return { id: uid(), created, num, amt: cfg.amt, mega: s.mega, megaAmt: cfg.megaAmt, date: c.date, times: [...c.times], m, slipId };
+    });
+    set({ tickets: [...state.tickets, ...lines] });
+    return lines.length;
   },
+  removeSlip: (slipKey: string) => set({ tickets: state.tickets.filter((t) => (t.slipId ?? t.id) !== slipKey) }),
   removeTicket: (id: string) => set({ tickets: state.tickets.filter((t) => t.id !== id) }),
 
   addDraws: (list: Draw[]) => set({ userDraws: mergeDraws(state.userDraws, list) }),

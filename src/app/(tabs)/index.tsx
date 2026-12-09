@@ -1,7 +1,8 @@
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Screen, Card, T, NumBall, DrawBalls, Button, Pill, H3 } from '@/components/ui';
-import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, money, ttNow } from '@/lib/playwhe';
+import { Screen, Card, T, NumBall, DrawBalls, Button, H3 } from '@/components/ui';
+import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, slips, ttNow } from '@/lib/playwhe';
+import { SlipRow } from '@/components/SlipRow';
 import { syncConfigured, syncDraws, useDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
@@ -12,7 +13,7 @@ export default function Today() {
   const tickets = useStore((s) => s.tickets);
   const now = ttNow();
   const latest = all[all.length - 1];
-  const mine = entries(tickets, map).filter((e) => e.ticket.date === now.date);
+  const mine = slips(entries(tickets, map)).filter((s) => s.date === now.date).sort((a, b) => a.time - b.time);
 
   const syncText =
     !syncConfigured() ? 'Automatic updates are not set up yet. Add draws in Stats.'
@@ -47,13 +48,7 @@ export default function Today() {
       <Card title="Your tickets today">
         {mine.length === 0
           ? <View style={{ gap: 10 }}><T mute>No tickets for today.</T><View style={{ flexDirection: 'row' }}><Button label="Build a ticket" icon="add" onPress={() => router.push('/calculator')} /></View></View>
-          : mine.map((e) => (
-            <View key={e.ticket.id + e.time} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
-              <NumBall n={e.ticket.num} size={34} />
-              <T style={{ flex: 1 }}>{DRAW_NAMES[e.time]}</T>
-              <Pill status={e.status} won={money(e.won)} />
-            </View>
-          ))}
+          : <View style={{ gap: 8 }}>{mine.map((s) => <SlipRow key={s.key} s={s} />)}</View>}
       </Card>
 
       {latest && (
