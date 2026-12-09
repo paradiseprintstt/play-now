@@ -144,7 +144,8 @@ export async function syncDraws() {
   inFlight = true;
   set({ sync: { ...state.sync, status: 'syncing' } }, false);
   try {
-    const res = await fetch(DRAWS_URL, { headers: { 'Cache-Control': 'no-cache' } });
+    // No custom headers: they make browsers send a CORS preflight that GitHub rejects.
+    const res = await fetch(`${DRAWS_URL}?t=${Math.floor(Date.now() / 60000)}`);
     if (!res.ok) throw new Error(`Server said ${res.status}`);
     const body = (await res.json()) as { draws: [string, number, number, string][] };
     const incoming = fromTuples(body.draws);
