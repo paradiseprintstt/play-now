@@ -21,7 +21,11 @@
       "package": "com.paradiseprints.playnow"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Play Now",
+      "themeColor": "#0B3D91"
     },
     "plugins": [
       "expo-router",
@@ -37,7 +41,8 @@
     ],
     "scheme": "playnow",
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": true,
+      "baseUrl": "/play-now"
     },
     "extra": {
       "drawsUrl": "https://raw.githubusercontent.com/paradiseprintstt/play-now/main/public/draws.json"

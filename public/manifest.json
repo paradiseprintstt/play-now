@@ -1,0 +1,25 @@
+{
+  "name": "Play Now",
+  "short_name": "Play Now",
+  "description": "Play Whe results, stats, calculator and ticket tracker",
+  "start_url": "/play-now/",
+  "scope": "/play-now/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0B3D91",
+  "background_color": "#0B3D91",
+  "icons": [
+    {
+      "src": "/play-now/logo192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/play-now/logo512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
