@@ -78,7 +78,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
     const blank = newCalc(today);
     up({ nums: [], custom: {}, amt: blank.amt, mega: blank.mega, megaAmt: blank.megaAmt, date: blank.date, times: [] });
     setEditing(null);
-    setPickerKey((k) => k + 1); // reopens the number grid
+    setPickerKey((k) => k + 1); // closes the number grid again
   };
 
   const save = () => {
