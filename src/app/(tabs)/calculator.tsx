@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Screen, Card, T, H3, Row, Field, Input, Chip, Button, Stats, Stat, NumBall } from '@/components/ui';
 import { NumberPicker } from '@/components/NumberPicker';
 import { DRAW_NAMES, MARKS, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, megaLabel, money, pad2, ticketMath, ttNow } from '@/lib/playwhe';
-import { actions, type CalcTicket, type LineSetup, lineSetup, useStore } from '@/lib/store';
+import { actions, type CalcTicket, type LineSetup, lineSetup, newCalc, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
 const MEGA_OPTIONS: { v: MegaChoice; label: string }[] = [
@@ -88,6 +88,15 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
   const setCustom = (n: number, p: Partial<LineSetup>) => up({ custom: { ...t.custom, [String(n)]: { ...lineSetup(t, n), ...p } } });
   const clearCustom = (n: number) => { const custom = { ...t.custom }; delete custom[String(n)]; up({ custom }); setEditing(null); };
 
+  // Clears everything entered on this ticket (numbers, amounts, mega balls, date, draws) so it starts fresh.
+  const [pickerKey, setPickerKey] = useState(0);
+  const reset = () => {
+    const blank = newCalc(today);
+    up({ nums: [], custom: {}, amt: blank.amt, mega: blank.mega, megaAmt: blank.megaAmt, date: blank.date, times: [] });
+    setEditing(null);
+    setPickerKey((k) => k + 1); // reopens the number grid
+  };
+
   const save = () => {
     if (!t.nums.length) return setMsg({ ok: false, text: 'Pick at least one number.' });
     if (sm.lines.some((x) => !(x.r.amt > 0))) return setMsg({ ok: false, text: 'Enter an amount for every number.' });
@@ -101,9 +110,12 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
     <Card accent>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <T bold size={17}>Ticket {index + 1}{many ? ` · ${t.nums.length} numbers` : ''}</T>
-        {canRemove && <Button small kind="danger" label="Remove" onPress={() => actions.removeCalc(t.key)} />}
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <Button small kind="ghost" icon="refresh" label="Reset" onPress={reset} />
+          {canRemove && <Button small kind="danger" label="Remove" onPress={() => actions.removeCalc(t.key)} />}
+        </View>
       </View>
-      <NumberPicker value={t.nums} onChange={setNums} />
+      <NumberPicker key={pickerKey} value={t.nums} onChange={setNums} />
 
       <H3>{many ? 'For every number' : 'Your play'}</H3>
       <Row>
