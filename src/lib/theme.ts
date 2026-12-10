@@ -1,17 +1,25 @@
 import { useColorScheme } from 'react-native';
 import { useStore } from './store';
 
-// NLCB-style deep blue + yellow. The blue chrome frames a light content area;
-// yellow marks every primary action.
+// Clean Premium: light cards on a cool grey ground, deep navy type, yellow for
+// the one main action, Play Whe red for mega balls. Dark mode keeps the same roles.
 const light = {
-  blue: '#0B3D91', blue2: '#1558C8', yellow: '#FFC72C', onYellow: '#1B2A52',
-  bg: '#F2F5FB', card: '#FFFFFF', ink: '#0E1B3D', mute: '#5B6785', line: '#DCE3F2', chip: '#E8EEFB',
-  green: '#12805C', red: '#D93025', dark: false,
+  blue: '#0B3D91',      // feature cards (next draw)
+  blue2: '#0B3D91',     // links, focus, selected outlines
+  navy: '#0B1B3D',      // number balls, selected chips, tab bar
+  onNavy: '#FFFFFF',
+  yellow: '#FFC72C', onYellow: '#0B1B3D',
+  bg: '#F5F7FB', card: '#FFFFFF', ink: '#0B1B3D', mute: '#5B6785', line: '#E2E7F1', chip: '#E8EDF7',
+  green: '#12805C', red: '#C4161C', shadow: 'rgba(11,27,61,0.07)', dark: false,
 };
 const dark: typeof light = {
-  blue: '#0A2A6B', blue2: '#5C93FF', yellow: '#FFC72C', onYellow: '#1B2A52',
-  bg: '#0A1226', card: '#121C38', ink: '#EAF0FF', mute: '#9AA8CC', line: '#243157', chip: '#1A2750',
-  green: '#3DD6A0', red: '#FF6B5E', dark: true,
+  blue: '#1A3A80',
+  blue2: '#8FB0FF',
+  navy: '#26365E',
+  onNavy: '#FFFFFF',
+  yellow: '#FFC72C', onYellow: '#0B1B3D',
+  bg: '#0B1220', card: '#151D30', ink: '#EEF2FB', mute: '#9AA6C2', line: '#26314A', chip: '#1E2840',
+  green: '#3DD6A0', red: '#FF7A70', shadow: 'rgba(0,0,0,0.35)', dark: true,
 };
 export type Colors = typeof light;
 
@@ -29,10 +37,10 @@ export const BALL_COLORS: Record<string, { bg: string; fg: string; ring: string;
 };
 
 export const fonts = {
-  display: 'BricolageGrotesque_800ExtraBold',
-  displaySemi: 'BricolageGrotesque_600SemiBold',
-  body: 'Figtree_500Medium',
-  bodyBold: 'Figtree_700Bold',
+  display: 'PlusJakartaSans_800ExtraBold',
+  displaySemi: 'PlusJakartaSans_700Bold',
+  body: 'PlusJakartaSans_500Medium',
+  bodyBold: 'PlusJakartaSans_700Bold',
 };
 
 export function useColors(): Colors {

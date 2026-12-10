@@ -4,7 +4,7 @@ import { Screen, Card, T, Row, Chip, Button, Input } from '@/components/ui';
 import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
-export const APP_BUILD = '1.8 (9 Dec 2026)';
+export const APP_BUILD = '2.0 (9 Dec 2026)';
 
 export default function Settings() {
   const c = useColors();
@@ -21,8 +21,8 @@ export default function Settings() {
 
   return (
     <Screen>
-      <Card title="Theme">
-        <Row gap={6}>{(['auto', 'light', 'dark'] as const).map((v) => <Chip key={v} label={v[0].toUpperCase() + v.slice(1)} on={theme === v} onPress={() => actions.setTheme(v)} />)}</Row>
+      <Card title="Appearance" sub="Auto follows your phone. You can also switch with the moon button at the top.">
+        <Row gap={6}>{(['auto', 'light', 'dark'] as const).map((v) => <Chip key={v} label={v === 'auto' ? 'Auto' : v === 'light' ? 'Light' : 'Dark'} on={theme === v} onPress={() => actions.setTheme(v)} />)}</Row>
       </Card>
 
       <Card title="Draw updates" sub={syncConfigured()

@@ -11,11 +11,11 @@ export function Sheet({ title, children, back }: { title: string; children: Reac
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ backgroundColor: c.blue, paddingTop: Math.max(insets.top, 14), paddingBottom: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 3, borderBottomColor: c.yellow }}>
-        <Text style={{ flex: 1, color: '#fff', fontFamily: fonts.display, fontSize: 21 }}>{title}</Text>
-        <Button small kind={back ? 'ghost' : 'primary'} label={back ? 'Back' : 'Close'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <View style={{ backgroundColor: c.bg, paddingTop: Math.max(insets.top, 16), paddingBottom: 10, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Text style={{ flex: 1, color: c.ink, fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.6 }}>{title}</Text>
+        <Button small kind="ghost" label={back ? 'Back' : 'Close'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 8 }}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 6, paddingBottom: insets.bottom + 24, gap: 8 }}>{children}</ScrollView>
     </View>
   );
 }

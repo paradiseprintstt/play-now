@@ -34,7 +34,7 @@ export default function Calculator() {
         <Stats>
           <Stat value={money(totals.w)} label="Wagered" />
           <Stat value={money(totals.b)} label="Best line plays" />
-          <Stat value={money(totals.u)} label="Up to" />
+          <Stat value={money(totals.u)} label="Up to" strong />
         </Stats>
         <T mute size={12.5} style={{ marginTop: 8 }}>Approx winnings, tax may apply.</T>
       </Card>
@@ -143,7 +143,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
       <Stats>
         <Stat value={money(sm.wagered)} label={many ? 'Slip wagered' : 'Wagered'} />
         <Stat value={money(sm.best)} label={many ? 'If one plays' : t.nums.length ? `If ${t.nums[0]} plays` : 'If it plays'} />
-        <Stat value={money(sm.bestUp)} label="Up to, with mega" color={c.green} />
+        <Stat value={money(sm.bestUp)} label="Up to, with mega" strong />
       </Stats>
       <T mute size={12.5} style={{ marginTop: 6 }}>Per draw. Only one number plays each draw, so the most you can win is your best line. Approx winnings, tax may apply.</T>
 

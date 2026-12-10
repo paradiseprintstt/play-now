@@ -1,10 +1,13 @@
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Screen, Card, T, NumBall, DrawBalls, Button, H3 } from '@/components/ui';
-import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, slips, ttNow } from '@/lib/playwhe';
+import { Screen, Card, T, NumBall, DrawBalls, Button, NextDrawCard } from '@/components/ui';
 import { SlipRow } from '@/components/SlipRow';
+import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, pad2, slips, ttNow } from '@/lib/playwhe';
 import { syncConfigured, syncDraws, useDraws, useStore } from '@/lib/store';
-import { useColors } from '@/lib/theme';
+import { fonts, useColors } from '@/lib/theme';
+
+const LONG_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const LONG_MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export default function Today() {
   const c = useColors();
@@ -12,58 +15,67 @@ export default function Today() {
   const sync = useStore((s) => s.sync);
   const tickets = useStore((s) => s.tickets);
   const now = ttNow();
-  // Today's draws already show at the top, so Latest draws starts from yesterday.
-  const earlier = all.filter((d) => d.d < now.date);
-  const latest = earlier[earlier.length - 1];
+  const d = new Date(now.date + 'T12:00:00Z');
+  // Today's draws already show at the top, so Previous draws starts from yesterday.
+  const earlier = all.filter((x) => x.d < now.date);
   const mine = slips(entries(tickets, map)).filter((s) => s.date === now.date).sort((a, b) => a.time - b.time);
 
   const syncText =
-    !syncConfigured() ? 'Automatic updates are not set up yet. Add draws in Stats.'
+    !syncConfigured() ? 'Automatic updates are not set up yet.'
     : sync.status === 'syncing' ? 'Checking for new draws...'
-    : sync.status === 'error' ? `Couldn't check for new draws (${sync.message}). Pull again later.`
-    : sync.at ? `Checked ${new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${sync.added ? `, ${sync.added} new` : ''}.`
+    : sync.status === 'error' ? `Couldn't check for new draws (${sync.message}).`
+    : sync.at ? `Checked ${new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${sync.added ? `, ${sync.added} new` : ''}`
     : 'Not checked yet.';
 
   return (
     <Screen>
-      <Card title={`Today, ${fmtDate(now.date)}`} sub="Results usually appear 2 to 5 minutes after each draw.">
-        <View style={{ gap: 10 }}>
-          {DRAW_NAMES.map((name, t) => {
-            const d = map.get(drawKey(now.date, t));
-            const due = now.minutes >= DRAW_MINUTES[t];
-            return (
-              <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderBottomWidth: t < 3 ? 1 : 0, borderBottomColor: c.line }}>
-                {d ? <NumBall n={d.n} size={44} yellow /> : <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderStyle: 'dashed', borderColor: c.line }} />}
-                <View style={{ flex: 1, gap: 3 }}>
-                  <T bold>{name} <T mute size={13}>{DRAW_CLOCK[t]}</T></T>
-                  {d ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><T mute size={13}>{MARKS[d.n]}</T><DrawBalls draw={d} /></View>
-                    : <T mute size={13}>{due ? 'Waiting for the result' : 'Not drawn yet'}</T>}
-                </View>
+      <View style={{ gap: 2, marginTop: 6 }}>
+        <T mute size={13} bold>{LONG_DAY[d.getUTCDay()]}, {d.getUTCDate()} {LONG_MONTH[d.getUTCMonth()]}</T>
+        <Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8 }}>Today's draws</Text>
+      </View>
+
+      <NextDrawCard />
+
+      <Card style={{ paddingVertical: 6 }}>
+        {DRAW_NAMES.map((name, t) => {
+          const dr = map.get(drawKey(now.date, t));
+          const due = now.minutes >= DRAW_MINUTES[t];
+          return (
+            <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: t ? 1 : 0, borderTopColor: c.line }}>
+              {dr ? <NumBall n={dr.n} size={44} />
+                : <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderStyle: 'dashed', borderColor: c.line }} />}
+              <View style={{ flex: 1 }}>
+                <T bold size={14}>{dr ? MARKS[dr.n] : name}</T>
+                <T mute size={12}>{name} · {DRAW_CLOCK[t]}{!dr ? (due ? ' · waiting for result' : ' · not drawn yet') : ''}</T>
               </View>
-            );
-          })}
-        </View>
-        <T mute size={12.5} style={{ marginTop: 10 }}>{syncText}</T>
-        {syncConfigured() && <View style={{ marginTop: 8, flexDirection: 'row' }}><Button small kind="ghost" icon="refresh" label="Check now" onPress={syncDraws} /></View>}
+              {dr && <DrawBalls draw={dr} />}
+            </View>
+          );
+        })}
       </Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -4 }}>
+        <T mute size={12} style={{ flex: 1 }}>{syncText}</T>
+        {syncConfigured() && <Button small kind="ghost" icon="refresh" label="Check now" onPress={syncDraws} />}
+      </View>
 
-      <Card title="Your tickets today">
-        {mine.length === 0
-          ? <View style={{ gap: 10 }}><T mute>No tickets for today.</T><View style={{ flexDirection: 'row' }}><Button label="Build a ticket" icon="add" onPress={() => router.push('/calculator')} /></View></View>
-          : <View style={{ gap: 8 }}>{mine.map((s) => <SlipRow key={s.key} s={s} />)}</View>}
-      </Card>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 }}>
+        <Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 17 }}>Your tickets today</Text>
+        <Text onPress={() => router.push('/my-tickets')} style={{ color: c.blue2, fontFamily: fonts.bodyBold, fontSize: 13 }}>See all</Text>
+      </View>
+      {mine.length === 0
+        ? <Card><View style={{ gap: 10 }}><T mute>No tickets for today.</T><View style={{ flexDirection: 'row' }}><Button label="Build a ticket" icon="add" onPress={() => router.push('/calculator')} /></View></View></Card>
+        : <View style={{ gap: 8 }}>{mine.map((s) => <SlipRow key={s.key} s={s} />)}</View>}
 
-      {latest && (
+      {earlier.length > 0 && (
         <Card title="Previous draws">
-          {earlier.slice(-8).reverse().map((d) => (
-            <View key={d.d + d.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 }}>
-              <NumBall n={d.n} size={34} />
-              <T mute size={13} style={{ flex: 1 }}>{fmtDate(d.d)} · {DRAW_NAMES[d.t]}</T>
-              <DrawBalls draw={d} />
+          {earlier.slice(-8).reverse().map((x, i) => (
+            <View key={x.d + x.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+              <NumBall n={x.n} size={34} />
+              <T mute size={13} style={{ flex: 1 }}>{fmtDate(x.d)} · {DRAW_NAMES[x.t]}</T>
+              <DrawBalls draw={x} />
             </View>
           ))}
-          <H3>Stats, not tips</H3>
-          <T mute size={12.5}>Every draw is independent. Past results don't change the odds of the next one.</T>
+          <T mute size={12} style={{ marginTop: 8 }}>Every draw is independent. Past results don't change the odds of the next one.</T>
         </Card>
       )}
     </Screen>

@@ -12,7 +12,7 @@ export function NumberPicker({ value, onChange }: { value: number[]; onChange: (
   return (
     <View style={{ gap: 8 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Numbers: ${value.join(', ') || 'none'}. Tap to ${open ? 'close' : value.length ? 'change' : 'add numbers'}`} onPress={() => { tap(); setOpen(!open); }}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 14, borderWidth: 1.5, borderColor: open ? c.blue2 : c.line, backgroundColor: c.bg, minHeight: 58 }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 14, borderWidth: 1.5, borderColor: open ? c.blue2 : c.line, backgroundColor: c.card, minHeight: 58 }}>
         {value.length === 0
           ? <T bold color={c.blue2} style={{ flex: 1, paddingLeft: 6 }}>+ Add numbers</T>
           : <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{value.map((n) => <NumBall key={n} n={n} size={36} />)}</View>}
@@ -27,8 +27,8 @@ export function NumberPicker({ value, onChange }: { value: number[]; onChange: (
             return (
               <Pressable key={n} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${n} ${MARKS[n]}`}
                 onPress={() => { tap(); toggle(n); }}
-                style={{ width: '15.3%', aspectRatio: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.yellow : c.chip, borderWidth: on ? 2 : 0, borderColor: c.blue }}>
-                <Text style={{ fontFamily: fonts.display, fontSize: 16, color: on ? c.onYellow : c.ink }}>{n}</Text>
+                style={{ width: '15.3%', aspectRatio: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.navy : c.card, borderWidth: on ? 0 : 1.5, borderColor: c.line }}>
+                <Text style={{ fontFamily: fonts.display, fontSize: 16, color: on ? c.yellow : c.ink }}>{n}</Text>
               </Pressable>
             );
           })}

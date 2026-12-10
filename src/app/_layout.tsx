@@ -3,8 +3,7 @@ import { AppState } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts, BricolageGrotesque_600SemiBold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
-import { Figtree_500Medium, Figtree_700Bold } from '@expo-google-fonts/figtree';
+import { useFonts, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { PermanentMarker_400Regular } from '@expo-google-fonts/permanent-marker';
 import { Intro } from '@/components/Intro';
 import { hydrate, syncDraws, useStore } from '@/lib/store';
@@ -15,7 +14,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 const SYNC_EVERY_MS = 3 * 60 * 1000;
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ BricolageGrotesque_600SemiBold, BricolageGrotesque_800ExtraBold, Figtree_500Medium, Figtree_700Bold, PermanentMarker_400Regular });
+  const [fontsLoaded] = useFonts({ PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, PermanentMarker_400Regular });
   const [intro, setIntro] = useState(true);
   const ready = useStore((s) => s.ready);
   const c = useColors();
@@ -34,7 +33,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={c.dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="my-tickets" options={{ presentation: 'modal' }} />

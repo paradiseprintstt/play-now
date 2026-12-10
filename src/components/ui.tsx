@@ -5,52 +5,57 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { BALL_COLORS, fonts, useColors } from '@/lib/theme';
-import { DRAW_CLOCK, DRAW_NAMES, type Draw, codes, fmtCountdown, nextDraw, entries, slips } from '@/lib/playwhe';
-import { useDraws, useStore } from '@/lib/store';
+import { DRAW_CLOCK, DRAW_NAMES, type Draw, codes, fmtCountdown, fmtCountdownShort, nextDraw, entries, slips } from '@/lib/playwhe';
+import { actions, useDraws, useStore } from '@/lib/store';
 
 export const tap = () => Haptics.selectionAsync().catch(() => {});
 
-/** Blue top bar with the brand, the My tickets button and the next-draw countdown. */
+/** Light top bar: brand, a compact next-draw countdown, a light/dark switch and My tickets. */
 export function TopBar() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const tickets = useStore((s) => s.tickets);
   const { map } = useDraws();
   const pending = slips(entries(tickets, map)).filter((s) => s.status === 'pending').length;
+  const [, force] = useState(0);
+  useEffect(() => { const id = setInterval(() => force((n) => n + 1), 1000); return () => clearInterval(id); }, []);
+  const nd = nextDraw();
   return (
-    <View style={{ backgroundColor: c.blue, paddingTop: insets.top + 8 }}>
-      <View style={styles.topRow}>
-        <View style={styles.brand}>
-          <View style={[styles.logo, { backgroundColor: c.yellow }]}><Text style={[styles.logoText, { color: c.blue }]}>P</Text></View>
-          <View>
-            <Text style={styles.brandTitle}>Play Now</Text>
-            <Text style={styles.brandSub}>Play Whe stats and tickets</Text>
-          </View>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`My tickets, ${pending} pending`} onPress={() => { tap(); router.push('/my-tickets'); }}
-          style={({ pressed }) => [styles.cart, { backgroundColor: c.yellow, opacity: pressed ? 0.8 : 1 }]}>
-          <Ionicons name="cart" size={18} color={c.onYellow} />
-          <Text style={[styles.cartText, { color: c.onYellow }]}>My tickets</Text>
-          {pending > 0 && <View style={[styles.badge, { backgroundColor: c.blue }]}><Text style={styles.badgeText}>{pending}</Text></View>}
-        </Pressable>
+    <View style={{ backgroundColor: c.bg, paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={[styles.logo, { backgroundColor: c.yellow }]}><Text style={[styles.logoText, { color: c.onYellow }]}>P</Text></View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.brandTitle, { color: c.ink }]}>Play Now</Text>
+        <Text style={{ color: c.mute, fontFamily: fonts.body, fontSize: 12, fontVariant: ['tabular-nums'] }} accessibilityRole="timer">
+          Next: {DRAW_NAMES[nd.time]} in {fmtCountdownShort(nd.secs)}
+        </Text>
       </View>
-      <Countdown />
+      <Pressable accessibilityRole="button" accessibilityLabel={c.dark ? 'Switch to light mode' : 'Switch to dark mode'}
+        onPress={() => { tap(); actions.setTheme(c.dark ? 'light' : 'dark'); }}
+        style={({ pressed }) => [styles.iconBtn, { borderColor: c.line, backgroundColor: pressed ? c.chip : c.card }]}>
+        <Ionicons name={c.dark ? 'sunny' : 'moon'} size={17} color={c.ink} />
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`My tickets, ${pending} pending`} onPress={() => { tap(); router.push('/my-tickets'); }}
+        style={({ pressed }) => [styles.cart, { borderColor: c.line, backgroundColor: pressed ? c.chip : c.card }]}>
+        <Text style={[styles.cartText, { color: c.ink }]}>My tickets</Text>
+        {pending > 0 && <View style={[styles.badge, { backgroundColor: '#E31E24' }]}><Text style={styles.badgeText}>{pending}</Text></View>}
+      </Pressable>
     </View>
   );
 }
 
-export function Countdown() {
+/** Big next-draw card for the Today screen. */
+export function NextDrawCard() {
   const c = useColors();
   const [, force] = useState(0);
   useEffect(() => { const id = setInterval(() => force((n) => n + 1), 1000); return () => clearInterval(id); }, []);
   const nd = nextDraw();
   return (
-    <View style={[styles.countdown, { backgroundColor: c.blue2, borderBottomColor: c.yellow }]} accessibilityRole="timer">
+    <View style={{ backgroundColor: c.blue, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="timer">
       <View style={{ flex: 1 }}>
-        <Text style={styles.cdLabel}>Next draw: {DRAW_NAMES[nd.time]} {DRAW_CLOCK[nd.time]}{nd.tomorrow ? ' tomorrow' : ''}</Text>
-        <Text style={styles.cdSub}>Trinidad time</Text>
+        <Text style={{ color: '#BFD0F5', fontFamily: fonts.body, fontSize: 12 }}>Next draw{nd.tomorrow ? ', tomorrow' : ''}</Text>
+        <Text style={{ color: '#fff', fontFamily: fonts.bodyBold, fontSize: 16, marginTop: 2 }}>{DRAW_NAMES[nd.time]} · {DRAW_CLOCK[nd.time]}</Text>
       </View>
-      <Text style={[styles.cdTime, { color: c.yellow }]}>{fmtCountdown(nd.secs)}</Text>
+      <Text style={{ color: c.yellow, fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.5, fontVariant: ['tabular-nums'] }}>{fmtCountdown(nd.secs)}</Text>
     </View>
   );
 }
@@ -60,7 +65,7 @@ export function Screen({ children }: { children: ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <TopBar />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, paddingBottom: 120, gap: 14 }} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
     </View>
@@ -70,7 +75,7 @@ export function Screen({ children }: { children: ReactNode }) {
 export function Card({ title, sub, children, style, accent }: { title?: string; sub?: string; children?: ReactNode; style?: ViewStyle; accent?: boolean }) {
   const c = useColors();
   return (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }, accent && { borderLeftWidth: 6, borderLeftColor: c.yellow }, style]}>
+    <View style={[styles.card, { backgroundColor: c.card, shadowColor: '#0B1B3D', shadowOpacity: c.dark ? 0 : 0.07, borderColor: c.dark ? c.line : 'transparent' }, accent && { borderTopWidth: 4, borderTopColor: c.yellow }, style]}>
       {title ? <Text style={[styles.h2, { color: c.ink }]}>{title}</Text> : null}
       {sub ? <Text style={[styles.sub, { color: c.mute }]}>{sub}</Text> : null}
       {children}
@@ -90,11 +95,11 @@ export function H3({ children }: { children: ReactNode }) {
 
 export function Button({ label, onPress, kind = 'primary', small, disabled, icon }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'blue' | 'danger'; small?: boolean; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap }) {
   const c = useColors();
-  const bg = { primary: c.yellow, ghost: c.chip, blue: c.blue2, danger: 'transparent' }[kind];
+  const bg = { primary: c.yellow, ghost: c.card, blue: c.navy, danger: 'transparent' }[kind];
   const fg = { primary: c.onYellow, ghost: c.ink, blue: '#fff', danger: c.red }[kind];
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={() => { tap(); onPress(); }}
-      style={({ pressed }) => [styles.btn, small && styles.btnSm, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 }, kind === 'danger' && { borderWidth: 1.5, borderColor: c.red }]}>
+      style={({ pressed }) => [styles.btn, small && styles.btnSm, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 }, kind === 'danger' && { borderWidth: 1.5, borderColor: c.red }, kind === 'ghost' && { borderWidth: 1.5, borderColor: c.line }]}>
       {icon && <Ionicons name={icon} size={small ? 15 : 18} color={fg} />}
       <Text style={{ color: fg, fontFamily: fonts.bodyBold, fontSize: small ? 13 : 15 }}>{label}</Text>
     </Pressable>
@@ -105,8 +110,8 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
   const c = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress && (() => { tap(); onPress(); })}
-      style={[styles.chip, { borderColor: on ? c.blue2 : c.line, backgroundColor: on ? c.blue2 : c.bg }]}>
-      <Text style={{ color: on ? '#fff' : c.ink, fontFamily: fonts.bodyBold, fontSize: 14 }}>{label}</Text>
+      style={[styles.chip, { borderColor: on ? (c.dark ? c.yellow : c.navy) : c.line, backgroundColor: on ? (c.dark ? c.yellow : c.navy) : c.card }]}>
+      <Text style={{ color: on ? (c.dark ? c.onYellow : '#fff') : c.ink, fontFamily: fonts.bodyBold, fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -127,15 +132,15 @@ export function Field({ label, children, flex = 1 }: { label: string; children: 
 export function Input(props: TextInputProps) {
   const c = useColors();
   return <TextInput placeholderTextColor={c.mute} {...props}
-    style={[styles.input, { backgroundColor: c.bg, borderColor: c.line, color: c.ink }, props.multiline && { minHeight: 110, textAlignVertical: 'top', fontSize: 13 }, props.style]} />;
+    style={[styles.input, { backgroundColor: c.card, borderColor: c.line, color: c.ink }, props.multiline && { minHeight: 110, textAlignVertical: 'top', fontSize: 13 }, props.style]} />;
 }
 
 /** Round number ball. */
 export function NumBall({ n, size = 40, yellow }: { n: number; size?: number; yellow?: boolean }) {
   const c = useColors();
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: yellow ? c.yellow : c.blue, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'rgba(0,0,0,0.18)' }}>
-      <Text style={{ color: yellow ? c.onYellow : '#fff', fontFamily: fonts.display, fontSize: size * 0.42 }}>{n}</Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: yellow ? c.yellow : c.navy, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: yellow ? c.onYellow : c.yellow, fontFamily: fonts.display, fontSize: size * 0.42 }}>{n}</Text>
     </View>
   );
 }
@@ -170,12 +175,12 @@ export function DrawBalls({ draw }: { draw: Draw }) {
   return <View style={{ flexDirection: 'row', gap: 4 }}>{balls.map((k, i) => <BallTag key={i} k={k} />)}</View>;
 }
 
-export function Stat({ value, label, color }: { value: string; label: string; color?: string }) {
+export function Stat({ value, label, color, strong }: { value: string; label: string; color?: string; strong?: boolean }) {
   const c = useColors();
   return (
-    <View style={[styles.stat, { backgroundColor: c.chip }]}>
-      <Text style={{ color: color ?? c.ink, fontFamily: fonts.display, fontSize: 19 }} numberOfLines={2}>{value}</Text>
-      <Text style={{ color: c.mute, fontFamily: fonts.bodyBold, fontSize: 12 }}>{label}</Text>
+    <View style={[styles.stat, { backgroundColor: strong ? c.navy : c.chip }]}>
+      <Text style={{ color: strong ? c.yellow : color ?? c.ink, fontFamily: fonts.display, fontSize: 19 }} numberOfLines={2}>{value}</Text>
+      <Text style={{ color: strong ? '#AFC0E6' : c.mute, fontFamily: fonts.bodyBold, fontSize: 12 }}>{label}</Text>
     </View>
   );
 }
@@ -199,32 +204,26 @@ export function KV({ k, v, vColor }: { k: string; v: ReactNode; vColor?: string 
 }
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10, gap: 10 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   logoText: { fontFamily: fonts.display, fontSize: 18 },
-  brandTitle: { color: '#fff', fontFamily: fonts.display, fontSize: 22 },
-  brandSub: { color: '#C9D6F7', fontFamily: fonts.body, fontSize: 11 },
-  cart: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
-  cartText: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  brandTitle: { fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3 },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  cart: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1.5, paddingVertical: 8, paddingHorizontal: 12 },
+  cartText: { fontFamily: fonts.bodyBold, fontSize: 13 },
   badge: { minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   badgeText: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 11 },
-  countdown: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 3 },
-  cdLabel: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 14 },
-  cdSub: { color: '#DCE6FF', fontFamily: fonts.body, fontSize: 11 },
-  cdTime: { fontFamily: fonts.display, fontSize: 19, fontVariant: ['tabular-nums'] },
-  card: { borderWidth: 1, borderRadius: 18, padding: 16 },
-  h2: { fontFamily: fonts.display, fontSize: 20, marginBottom: 2 },
+  card: { borderWidth: 1, borderRadius: 20, padding: 16, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 1 },
+  h2: { fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3, marginBottom: 2 },
   h3: { fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 14, marginBottom: 6 },
   sub: { fontFamily: fonts.body, fontSize: 14, marginBottom: 10 },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16 },
   btnSm: { paddingVertical: 7, paddingHorizontal: 11, borderRadius: 10 },
   chip: { borderWidth: 1.5, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 13 },
   label: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
-  input: { borderWidth: 1.5, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, fontFamily: fonts.bodyBold, fontSize: 15 },
+  input: { borderWidth: 1.5, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, fontFamily: fonts.bodyBold, fontSize: 15 },
   ball: { borderRadius: 999, paddingVertical: 3, paddingHorizontal: 9, borderWidth: 1.5 },
   ballDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  stat: { flex: 1, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 },
+  stat: { flex: 1, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12 },
   pill: { borderWidth: 1.5, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 9 },
   kv: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
 });

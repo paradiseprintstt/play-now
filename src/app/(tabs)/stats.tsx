@@ -60,28 +60,36 @@ export default function StatsScreen() {
       </Card>
 
       <Card title="Hot numbers" sub={`Drawn most often in this window. On average each number plays ${fmtPct(AVG)} of draws.`}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {s.hot.map((n) => (
-            <View key={n} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 14, borderWidth: 2, borderColor: '#E5483A', backgroundColor: c.bg }}>
-              <NumBall n={n} size={36} yellow /><T bold size={13} style={{ textAlign: 'center' }}>{fmtPct(pct(n))}</T><T mute size={11} style={{ textAlign: 'center' }}>{s.count[n]}× · {MARKS[n]}</T>
-            </View>))}
-        </View>
+        {s.hot.map((n, i) => (
+          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+            <NumBall n={n} size={34} yellow />
+            <View style={{ width: 92 }}><T bold size={13}>{MARKS[n]}</T><T mute size={11}>{s.count[n]} times</T></View>
+            <View style={{ flex: 1, height: 8, borderRadius: 99, backgroundColor: c.chip, overflow: 'hidden' }}>
+              <View style={{ width: `${Math.min(100, (pct(n) / (pct(s.hot[0]) || 1)) * 100)}%`, height: 8, borderRadius: 99, backgroundColor: c.dark ? c.yellow : c.blue }} />
+            </View>
+            <T bold size={13} style={{ width: 44, textAlign: 'right' }}>{fmtPct(pct(n))}</T>
+          </View>
+        ))}
       </Card>
 
       <Card title="Overdue numbers" sub="Longest since last drawn. The % is how often a wait this long happens by chance.">
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {s.overdue.map((n) => (
-            <View key={n} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 14, borderWidth: 2, borderColor: c.blue2, backgroundColor: c.bg }}>
-              <NumBall n={n} size={36} /><T bold size={13} style={{ textAlign: 'center' }}>{sinceText(n)}</T><T mute size={11} style={{ textAlign: 'center' }}>{s.since(n) === Infinity ? '' : `${gapChance(n) < 0.1 ? '<0.1' : gapChance(n).toFixed(1)}% chance`}</T>
-            </View>))}
-        </View>
+        {s.overdue.map((n, i) => (
+          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+            <NumBall n={n} size={34} />
+            <View style={{ flex: 1 }}><T bold size={13}>{MARKS[n]}</T><T mute size={11}>{s.count[n]} times in total</T></View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <T bold size={14}>{sinceText(n)}</T>
+              <T mute size={11}>{s.since(n) === Infinity ? '' : `${gapChance(n) < 0.1 ? '<0.1' : gapChance(n).toFixed(1)}% chance`}</T>
+            </View>
+          </View>
+        ))}
       </Card>
 
       <Card title="All 36 numbers" sub="Tap a number for its history.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {Array.from({ length: 36 }, (_, i) => i + 1).map((n) => (
             <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} ${MARKS[n]}, drawn ${s.count[n]} times`} onPress={() => setSel(sel === n ? null : n)}
-              style={{ width: '15.3%', alignItems: 'center', paddingVertical: 8, borderRadius: 14, borderWidth: 1.5, borderColor: sel === n ? c.blue2 : c.line, backgroundColor: sel === n ? c.chip : c.bg }}>
+              style={{ width: '15.3%', alignItems: 'center', paddingVertical: 8, borderRadius: 14, borderWidth: 1.5, borderColor: sel === n ? c.blue2 : c.line, backgroundColor: sel === n ? c.chip : c.card }}>
               <Text style={{ fontFamily: fonts.display, fontSize: 16, color: c.ink }}>{n}</Text>
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: c.mute }}>{fmtPct(pct(n))}</Text>
             </Pressable>))}

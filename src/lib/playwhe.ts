@@ -148,6 +148,12 @@ export function nextDraw(now = Date.now()) {
   return { time: idx as DrawTime, secs, tomorrow: minutes >= DRAW_MINUTES[3] };
 }
 
+/** Short form for tight spaces: '14h 28m' or '28m 20s'. */
+export function fmtCountdownShort(secs: number) {
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+  return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
+}
+
 export function fmtCountdown(secs: number) {
   const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
   return (h ? `${h}h ` : '') + `${m}m ${String(s).padStart(2, '0')}s`;

@@ -7,6 +7,11 @@ Read AGENTS.md too (Expo rules: check versioned docs, use `npx expo install`, ru
 - Stats only, never tips or predictions. No NLCB logo or implied affiliation. "Approx winnings - tax may apply" wherever winnings show.
 - Tickets tab: show total winnings only, never total wagered. Show only the 5 newest tickets; all live in My tickets.
 
+## Design
+- Current look: "Clean Premium" (v2.0): Plus Jakarta Sans, light cards on #F5F7FB, navy #0B1B3D, yellow for the main action, red Play Whe balls, floating dark tab bar, light/dark mode with a toggle in the header.
+- The previous blue/yellow design is kept on the `classic-design` branch (v1.8) in case the owner wants it back.
+- Mockups live on the "Play Now redesign" design canvas.
+
 ## Game rules (confirmed by the owner)
 - 36 marks; draws at 10:30, 13:00, 16:00, 19:00 Trinidad time (UTC-4, no DST), every day.
 - Number win: 26:1 on the number stake, whatever balls come.

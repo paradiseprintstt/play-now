@@ -15,9 +15,9 @@ export function MegaPicker({ value, onChange }: { value: MegaChoice; onChange: (
           return (
             <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: value === k }} accessibilityLabel={MEGA_NAMES[k]}
               onPress={() => { tap(); onChange(value === k ? 'none' : k); }} style={{ alignItems: 'center', gap: 4 }}>
-              <View style={{ width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? b.bg : c.bg,
-                borderWidth: on ? 3 : 2, borderColor: on ? c.yellow : b.bg, opacity: on ? 1 : 0.75 }}>
-                <Text style={{ fontFamily: fonts.display, fontSize: 15, color: on ? '#fff' : b.bg }}>{k}</Text>
+              <View style={{ width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? b.bg : c.card,
+                borderWidth: on ? 3 : 2, borderColor: on ? c.yellow : c.dark ? '#FF8F8A' : b.bg }}>
+                <Text style={{ fontFamily: fonts.display, fontSize: 15, color: on ? '#fff' : c.dark ? '#FF8F8A' : b.bg }}>{k}</Text>
               </View>
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: on ? c.ink : c.mute }}>{MEGA_NAMES[k].replace('Mega ', '')}</Text>
             </Pressable>

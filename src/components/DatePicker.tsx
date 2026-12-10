@@ -26,7 +26,7 @@ export function DatePicker({ value, onChange }: { value: string; onChange: (d: s
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`Draw date ${fmtDate(start)}. Tap to pick a date`} onPress={show}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.chip : c.bg, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 12 })}>
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.chip : c.card, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 })}>
         <Ionicons name="calendar" size={18} color={c.blue2} />
         <T bold>{fmtDate(start)}</T>
       </Pressable>
@@ -34,7 +34,7 @@ export function DatePicker({ value, onChange }: { value: string; onChange: (d: s
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(5,10,30,0.55)', justifyContent: 'center', padding: 20 }} onPress={() => setOpen(false)}>
           <Pressable style={{ backgroundColor: c.card, borderRadius: 20, overflow: 'hidden', maxWidth: 420, width: '100%', alignSelf: 'center' }} onPress={() => {}}>
-            <View style={{ backgroundColor: c.blue, flexDirection: 'row', alignItems: 'center', padding: 12, borderBottomWidth: 3, borderBottomColor: c.yellow }}>
+            <View style={{ backgroundColor: c.navy, flexDirection: 'row', alignItems: 'center', padding: 12 }}>
               <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => move(-1)} style={{ padding: 8 }}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
               <Text style={{ flex: 1, textAlign: 'center', color: '#fff', fontFamily: fonts.display, fontSize: 19 }}>{MONTHS[ym.m]} {ym.y}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => move(1)} style={{ padding: 8 }}><Ionicons name="chevron-forward" size={22} color="#fff" /></Pressable>
