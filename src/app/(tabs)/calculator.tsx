@@ -15,7 +15,7 @@ export default function Calculator() {
   const calc = useStore((s) => s.calc);
   const promo = useStore((s) => s.promo);
   const M = actions.activeMult();
-  const totals = calc.reduce((a, t) => { const r = slipMath(t, M); return { w: a.w + r.wagered, b: a.b + r.best, u: a.u + r.bestUp }; }, { w: 0, b: 0, u: 0 });
+  const totals = calc.reduce((a, t) => { const r = slipMath(t, M); return { w: a.w + r.wagered, b: a.b + r.best, u: a.u + r.bestUp, pay: a.pay + r.wagered * t.times.length }; }, { w: 0, b: 0, u: 0, pay: 0 });
 
   return (
     <Screen>
@@ -37,7 +37,8 @@ export default function Calculator() {
           <Stat value={money(totals.b)} label="Best line plays" />
           <Stat value={money(totals.u)} label="Up to" strong />
         </Stats>
-        <T mute size={12.5} style={{ marginTop: 8 }}>Approx winnings, tax may apply.</T>
+        {totals.pay > 0 && <T bold size={13.5} style={{ marginTop: 8 }}>Total to pay for the draws you picked: {money(totals.pay)}</T>}
+        <T mute size={12.5} style={{ marginTop: 8 }}>Amounts above are per draw. Approx winnings, tax may apply.</T>
       </Card>
     </Screen>
   );
@@ -152,7 +153,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
       )}
 
       <Stats>
-        <Stat value={money(sm.wagered)} label={many ? 'Slip wagered' : 'Wagered'} />
+        <Stat value={money(sm.wagered)} label={many ? 'Slip, per draw' : 'Per draw'} />
         <Stat value={money(sm.best)} label={many ? 'If one plays' : t.nums.length ? `If ${t.nums[0]} plays` : 'If it plays'} />
         <Stat value={money(sm.bestUp)} label="Up to, with mega" strong />
       </Stats>
@@ -168,11 +169,35 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
         {DRAW_NAMES.map((n, k) => <Chip key={n} label={n} on={t.times.includes(k as DrawTime)} onPress={() => toggle(k as DrawTime)} />)}
         <Chip label="All draws" on={t.times.length === 4} onPress={() => up({ times: t.times.length === 4 ? [] : [0, 1, 2, 3] })} />
       </Row>
+      <DrawCost perDraw={sm.wagered} times={t.times} />
       <Row style={{ marginTop: 12 }}>
-        <Button icon="bookmark" label={many ? 'Save slip' : 'Save to My tickets'} onPress={save} />
+        <Button icon="bookmark" label={t.times.length > 1 ? `Save ${t.times.length} slips · ${money(sm.wagered * t.times.length)}` : many ? 'Save slip' : 'Save to My tickets'} onPress={save} />
         <Button kind="ghost" icon="copy" label="Duplicate" onPress={() => actions.duplicateCalc(t.key)} />
       </Row>
       {msg && <T bold size={13} color={msg.ok ? c.green : c.red} style={{ marginTop: 8 }}>{msg.text}</T>}
     </Card>
+  );
+}
+
+// Shows that every draw picked is a full copy of the slip, with its own cost.
+function DrawCost({ perDraw, times }: { perDraw: number; times: DrawTime[] }) {
+  const c = useColors();
+  if (!perDraw) return null;
+  if (!times.length) return <T mute size={12.5} style={{ marginTop: 8 }}>Each draw you pick is a separate copy of this slip, at {money(perDraw)} per draw.</T>;
+  return (
+    <View style={{ marginTop: 10, borderRadius: 14, padding: 12, backgroundColor: c.chip }}>
+      <T bold size={12.5} color={c.mute} style={{ marginBottom: 6 }}>WHAT YOU'LL PAY</T>
+      {times.map((k, i) => (
+        <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
+          <T size={14}>{i === 0 ? '' : '+ '}{DRAW_NAMES[k]} slip</T>
+          <T bold size={14}>{money(perDraw)}</T>
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: c.line, marginTop: 6, paddingTop: 6 }}>
+        <T bold size={15}>Total ({times.length} {times.length === 1 ? 'draw' : 'draws'})</T>
+        <T bold size={15} color={c.blue}>{money(perDraw * times.length)}</T>
+      </View>
+      {times.length > 1 && <T mute size={12} style={{ marginTop: 6 }}>Same numbers, played {times.length} separate times. Each draw is its own {money(perDraw)} bet.</T>}
+    </View>
   );
 }
