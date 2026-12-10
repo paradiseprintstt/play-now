@@ -63,6 +63,15 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
   const sm = slipMath(t, M);
   const shared = ticketMath({ amt: +t.amt, mega: t.mega, megaAmt: +t.megaAmt }, M);
   const capped = t.mega !== 'none' && +t.megaAmt > shared.amt;
+  // Rule: a Mega ball amount can never be more than the amount on its number.
+  const [megaNote, setMegaNote] = useState(false);
+  const flagMega = () => { setMegaNote(true); setTimeout(() => setMegaNote(false), 3000); };
+  const typeMega = (v: string, amt: string, apply: (m: string) => void) => {
+    if (Number(v) > Number(amt) && Number(amt) > 0) { apply(String(Number(amt))); flagMega(); } else apply(v);
+  };
+  const fitMega = (amt: string, mega: string, apply: (m: string) => void) => {
+    if (Number(mega) > Number(amt) && Number(amt) > 0) { apply(String(Number(amt))); flagMega(); }
+  };
   const many = t.nums.length > 1;
   const setNums = (nums: number[]) => {
     const custom = Object.fromEntries(Object.entries(t.custom).filter(([k]) => nums.includes(Number(k))));
@@ -103,12 +112,12 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
 
       <H3 tip="payout">{many ? 'For every number' : 'Your play'}</H3>
       <Row>
-        <Field label="Amount on number ($)"><Input keyboardType="decimal-pad" value={t.amt} onChangeText={(v) => up({ amt: v })} /></Field>
-        {t.mega !== 'none' && <Field label={`Mega amount${t.mega === 'ALL' ? ' per ball' : ''} ($)`}><Input keyboardType="decimal-pad" value={t.megaAmt} onChangeText={(v) => up({ megaAmt: v })} /></Field>}
+        <Field label="Amount on number ($)"><Input keyboardType="decimal-pad" value={t.amt} onChangeText={(v) => up({ amt: v })} onBlur={() => fitMega(t.amt, t.megaAmt, (m) => up({ megaAmt: m }))} /></Field>
+        {t.mega !== 'none' && <Field label={`Mega amount${t.mega === 'ALL' ? ' per ball' : ''} ($)`}><Input keyboardType="decimal-pad" value={t.megaAmt} onChangeText={(v) => typeMega(v, t.amt, (m) => up({ megaAmt: m }))} /></Field>}
       </Row>
       <H3 tip="megaMixx">Mega Mixx ball</H3>
       <MegaPicker value={t.mega} onChange={(v) => up({ mega: v })} />
-      {capped && <T mute size={12.5} style={{ marginTop: 6 }}>The mega amount can't be more than the number amount, so {money(shared.megaAmt)} is used.</T>}
+      {(megaNote || capped) && t.mega !== 'none' && <T bold size={12.5} color={c.red} style={{ marginTop: 6 }}>A Mega ball can't be more than the amount on the number{capped ? `, so it will be ${money(shared.megaAmt)}` : ''}.</T>}
       {t.mega === 'ALL' && <T mute size={12.5} style={{ marginTop: 6 }}>All balls plays each number three times, once with each of {Object.values(MEGA_NAMES).join(', ')}.</T>}
 
       {many && (
@@ -129,8 +138,8 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
                 {editing === n && (
                   <View style={{ gap: 8 }}>
                     <Row>
-                      <Field label="Amount ($)"><Input keyboardType="decimal-pad" value={l.amt} onChangeText={(v) => setCustom(n, { amt: v })} /></Field>
-                      {l.mega !== 'none' && <Field label="Mega amount ($)"><Input keyboardType="decimal-pad" value={l.megaAmt} onChangeText={(v) => setCustom(n, { megaAmt: v })} /></Field>}
+                      <Field label="Amount ($)"><Input keyboardType="decimal-pad" value={l.amt} onChangeText={(v) => setCustom(n, { amt: v })} onBlur={() => fitMega(l.amt, l.megaAmt, (m) => setCustom(n, { megaAmt: m }))} /></Field>
+                      {l.mega !== 'none' && <Field label="Mega amount ($)"><Input keyboardType="decimal-pad" value={l.megaAmt} onChangeText={(v) => typeMega(v, l.amt, (m) => setCustom(n, { megaAmt: m }))} /></Field>}
                     </Row>
                     <MegaPicker value={l.mega} onChange={(v) => setCustom(n, { mega: v })} />
                     {own && <View style={{ flexDirection: 'row' }}><Button small kind="ghost" label="Use the shared setup" onPress={() => clearCustom(n)} /></View>}
