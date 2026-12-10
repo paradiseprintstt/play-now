@@ -1,13 +1,25 @@
 // My tickets: every saved slip, grouped by day, with tap-to-expand rows and a Select mode for removing many at once.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Sheet } from '@/components/Sheet';
-import { Button, DrawBalls, H3, NumBall, Pill, T, tap } from '@/components/ui';
+import { Button, Chip, DrawBalls, H3, NumBall, Pill, T, tap } from '@/components/ui';
 import { DRAW_CLOCK, DRAW_NAMES, MARKS, type Slip, entries, fmtDate, money, pad2, slips, ttNow } from '@/lib/playwhe';
 import { actions, useDraws, useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
+
+type SortKey = 'date' | 'winners' | 'losers' | 'wagered' | 'winnings';
+const SORTS: [SortKey, string][] = [['date', 'By day'], ['winners', 'Winners'], ['losers', 'Losers'], ['wagered', 'Largest wagered'], ['winnings', 'Largest winnings']];
+const rank = { won: 0, lost: 1, pending: 2 } as const;
+const newest = (a: Slip, b: Slip) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.time - a.time);
+function sorted(list: Slip[], by: SortKey) {
+  const l = [...list];
+  if (by === 'winners') return l.sort((a, b) => rank[a.status] - rank[b.status] || b.won - a.won || newest(a, b));
+  if (by === 'losers') return l.sort((a, b) => (a.status === 'lost' ? 0 : 1) - (b.status === 'lost' ? 0 : 1) || b.wagered - a.wagered || newest(a, b));
+  if (by === 'wagered') return l.sort((a, b) => b.wagered - a.wagered || newest(a, b));
+  return l.sort((a, b) => b.won - a.won || newest(a, b));
+}
 
 function dayLabel(date: string) {
   const today = ttNow().date;
@@ -28,7 +40,7 @@ function byDay(list: Slip[]) {
   return out;
 }
 
-function SlipItem({ s, open, onToggle, selecting, selected, onSelect }: { s: Slip; open: boolean; onToggle: () => void; selecting: boolean; selected: boolean; onSelect: () => void }) {
+function SlipItem({ s, open, onToggle, selecting, selected, onSelect, showDate }: { s: Slip; open: boolean; onToggle: () => void; selecting: boolean; selected: boolean; onSelect: () => void; showDate?: boolean }) {
   const c = useColors();
   const anim = useRef(new Animated.Value(0)).current;
   const [h, setH] = useState(0);
@@ -56,7 +68,7 @@ function SlipItem({ s, open, onToggle, selecting, selected, onSelect }: { s: Sli
         </View>
         <View style={{ flex: 1 }}>
           <T bold color={col}>{s.nums.length === 1 ? `Number ${s.nums[0]}` : s.nums.map(pad2).join(', ')}</T>
-          <T mute size={13}>{DRAW_NAMES[s.time]} · {DRAW_CLOCK[s.time]}{s.nums.length > 1 ? ` · ${s.nums.length} numbers` : ''}</T>
+          <T mute size={13}>{showDate ? `${dayLabel(s.date)} · ${DRAW_NAMES[s.time]}` : `${DRAW_NAMES[s.time]} · ${DRAW_CLOCK[s.time]}`}{s.nums.length > 1 ? ` · ${s.nums.length} numbers` : ''}</T>
         </View>
         <T bold color={col}>{s.status === 'won' ? money(s.won) : s.status === 'lost' ? 'Lost' : 'Pending'}</T>
         {!selecting && <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={c.mute} />}
@@ -107,6 +119,7 @@ export default function MyTickets() {
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState(false);
+  const [sort, setSort] = useState<SortKey>('date');
 
   const all = slips(entries(tickets, map));
   const order = (a: Slip, b: Slip) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.time - b.time);
@@ -117,6 +130,9 @@ export default function MyTickets() {
   const everything = picked.size > 0 && picked.size === allKeys.length;
   const toggle = (k: string) => { setConfirm(false); setPicked((p) => { const n = new Set(p); if (n.has(k)) n.delete(k); else n.add(k); return n; }); };
   const stopSelecting = () => { setSelecting(false); setPicked(new Set()); setConfirm(false); };
+  // Quick picks: select a whole group and go straight to the confirm step.
+  const quick = (keys: string[]) => { setPicked(new Set(keys)); setConfirm(keys.length > 0); };
+  const losingKeys = all.filter((s) => s.status === 'lost').map((s) => s.key);
   const remove = () => {
     if (!confirm) { setConfirm(true); return; }
     actions.removeSlipDraws([...picked]);
@@ -147,27 +163,46 @@ export default function MyTickets() {
 
   return (
     <Sheet title="My tickets" footer={footer}>
-      {all.length > 0 && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-          {selecting ? (
-            <>
-              <Button small kind="ghost" label={everything ? 'Select none' : 'Select all'} onPress={() => { setConfirm(false); setPicked(everything ? new Set() : new Set(allKeys)); }} />
-              <View style={{ flex: 1 }} />
-              <Button small kind="ghost" label="Cancel" onPress={stopSelecting} />
-            </>
-          ) : (
-            <>
-              <T mute size={13} style={{ flex: 1 }}>Tap a ticket to see what came.</T>
-              <Button small kind="ghost" icon="checkbox-outline" label="Select" onPress={() => { setSelecting(true); setOpen(null); }} />
-            </>
-          )}
+      {all.length > 0 && (selecting ? (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Button small kind="ghost" label={everything ? 'Select none' : 'Select all'} onPress={() => { setConfirm(false); setPicked(everything ? new Set() : new Set(allKeys)); }} />
+            <View style={{ flex: 1 }} />
+            <Button small kind="ghost" label="Cancel" onPress={stopSelecting} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Button small kind="danger" icon="trash-outline" label={`Remove all (${allKeys.length})`} onPress={() => quick(allKeys)} />
+            <Button small kind="danger" icon="close-circle-outline" label={`Remove losing (${losingKeys.length})`} disabled={!losingKeys.length} onPress={() => quick(losingKeys)} />
+          </View>
         </View>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+          <T mute size={13} style={{ flex: 1 }}>Tap a ticket to see what came.</T>
+          <Button small kind="ghost" icon="checkbox-outline" label="Select" onPress={() => { setSelecting(true); setOpen(null); }} />
+        </View>
+      ))}
+
+      {all.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
+          {SORTS.map(([k, label]) => <Chip key={k} label={label} on={sort === k} onPress={() => setSort(k)} />)}
+        </ScrollView>
       )}
 
-      <H3>Pending ({pending.length})</H3>
-      {pending.length ? group(pending) : <T mute>Nothing pending.</T>}
-      <H3>Past ({past.length})</H3>
-      {past.length ? group(past) : <T mute>No past tickets yet.</T>}
+      {sort === 'date' ? (
+        <>
+          <H3>Pending ({pending.length})</H3>
+          {pending.length ? group(pending) : <T mute>Nothing pending.</T>}
+          <H3>Past ({past.length})</H3>
+          {past.length ? group(past) : <T mute>No past tickets yet.</T>}
+        </>
+      ) : (
+        <View style={{ gap: 8, marginTop: 6 }}>
+          {sorted(all, sort).map((s) => (
+            <SlipItem key={s.key} s={s} showDate open={open === s.key} onToggle={() => setOpen(open === s.key ? null : s.key)}
+              selecting={selecting} selected={picked.has(s.key)} onSelect={() => toggle(s.key)} />
+          ))}
+        </View>
+      )}
     </Sheet>
   );
 }
