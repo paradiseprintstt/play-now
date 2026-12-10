@@ -128,6 +128,15 @@ export const actions = {
     set({ tickets: [...state.tickets, ...lines] });
     return lines.length;
   },
+  /** Bulk remove: each key is "slipKey|drawTime". Removes just that draw from the slip; a slip with no draws left is deleted. */
+  removeSlipDraws: (keys: string[]) => {
+    const drop = new Map<string, Set<number>>();
+    for (const k of keys) { const [s, t] = k.split('|'); if (!drop.has(s)) drop.set(s, new Set()); drop.get(s)!.add(Number(t)); }
+    const tickets = state.tickets
+      .map((t) => { const d = drop.get(t.slipId ?? t.id); return d ? { ...t, times: t.times.filter((x) => !d.has(x)) } : t; })
+      .filter((t) => t.times.length > 0);
+    set({ tickets });
+  },
   removeSlip: (slipKey: string) => set({ tickets: state.tickets.filter((t) => (t.slipId ?? t.id) !== slipKey) }),
   removeTicket: (id: string) => set({ tickets: state.tickets.filter((t) => t.id !== id) }),
 
