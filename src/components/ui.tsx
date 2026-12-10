@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { BALL_COLORS, fonts, useColors } from '@/lib/theme';
 import { DRAW_CLOCK, DRAW_NAMES, type Draw, codes, fmtCountdown, fmtCountdownShort, nextDraw, entries, slips } from '@/lib/playwhe';
 import { actions, useDraws, useStore } from '@/lib/store';
+import { useTabSwipe } from './useTabSwipe';
 
 export const tap = () => Haptics.selectionAsync().catch(() => {});
 
@@ -62,8 +63,9 @@ export function NextDrawCard() {
 
 export function Screen({ children }: { children: ReactNode }) {
   const c = useColors();
+  const swipe = useTabSwipe();
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }} onTouchStart={swipe.onTouchStart} onTouchEnd={swipe.onTouchEnd}>
       <TopBar />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, paddingBottom: 120, gap: 14 }} keyboardShouldPersistTaps="handled">
         {children}

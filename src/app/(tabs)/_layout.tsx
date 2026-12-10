@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { Easing, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { fonts, useColors } from '@/lib/theme';
@@ -15,9 +16,18 @@ const TABS: { name: string; title: string; icon: Icon }[] = [
 export default function TabLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   return (
     <Tabs screenOptions={{
       headerShown: false,
+      // Pages slide sideways: the next tab comes in from the right, the previous from the left.
+      animation: 'shift',
+      transitionSpec: { animation: 'timing', config: { duration: 260, easing: Easing.out(Easing.cubic) } },
+      sceneStyleInterpolator: ({ current }) => ({
+        sceneStyle: {
+          transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-width, 0, width] }) }],
+        },
+      }),
       tabBarActiveTintColor: c.onYellow,
       tabBarInactiveTintColor: '#AFC0E6',
       tabBarActiveBackgroundColor: c.yellow,
