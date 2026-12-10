@@ -11,12 +11,12 @@ import { fonts, useColors } from '@/lib/theme';
 
 type SortKey = 'date' | 'winners' | 'losers' | 'wagered' | 'winnings';
 const SORTS: [SortKey, string][] = [['date', 'By day'], ['winners', 'Winners'], ['losers', 'Losers'], ['wagered', 'Largest wagered'], ['winnings', 'Largest winnings']];
-const rank = { won: 0, lost: 1, pending: 2 } as const;
 const newest = (a: Slip, b: Slip) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.time - a.time);
 function sorted(list: Slip[], by: SortKey) {
   const l = [...list];
-  if (by === 'winners') return l.sort((a, b) => rank[a.status] - rank[b.status] || b.won - a.won || newest(a, b));
-  if (by === 'losers') return l.sort((a, b) => (a.status === 'lost' ? 0 : 1) - (b.status === 'lost' ? 0 : 1) || b.wagered - a.wagered || newest(a, b));
+  // Winners and Losers show only those tickets.
+  if (by === 'winners') return l.filter((s) => s.status === 'won').sort((a, b) => b.won - a.won || newest(a, b));
+  if (by === 'losers') return l.filter((s) => s.status === 'lost').sort((a, b) => b.wagered - a.wagered || newest(a, b));
   if (by === 'wagered') return l.sort((a, b) => b.wagered - a.wagered || newest(a, b));
   return l.sort((a, b) => b.won - a.won || newest(a, b));
 }
@@ -197,6 +197,7 @@ export default function MyTickets() {
         </>
       ) : (
         <View style={{ gap: 8, marginTop: 6 }}>
+          {sorted(all, sort).length === 0 && <T mute>{sort === 'winners' ? 'No winning tickets yet.' : sort === 'losers' ? 'No losing tickets.' : 'No tickets.'}</T>}
           {sorted(all, sort).map((s) => (
             <SlipItem key={s.key} s={s} showDate open={open === s.key} onToggle={() => setOpen(open === s.key ? null : s.key)}
               selecting={selecting} selected={picked.has(s.key)} onSelect={() => toggle(s.key)} />
