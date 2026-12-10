@@ -6,7 +6,7 @@ import { SlipRow } from '@/components/SlipRow';
 import { MoroSays, type Pose } from '@/components/Moro';
 import { InfoTip } from '@/components/InfoTip';
 import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, money, pad2, slips, ttNow } from '@/lib/playwhe';
-import { syncConfigured, syncDraws, useDraws, useStore } from '@/lib/store';
+import { syncConfigured, syncDraws, useDraws, useStore, waitingFor } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 
 const LONG_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -38,11 +38,14 @@ export default function Today() {
       : { pose: 'point', motion: 'wiggle', text: `${DRAW_NAMES[lastT]} played ${n}, ${MARKS[n]}. ${nextLine}` };
   }
 
+  const waiting = waitingFor();
+  const at = sync.at ? new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   const syncText =
     !syncConfigured() ? 'Automatic updates are not set up yet.'
     : sync.status === 'syncing' ? 'Checking for new draws...'
-    : sync.status === 'error' ? `Couldn't check for new draws (${sync.message}).`
-    : sync.at ? `Checked ${new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${sync.added ? `, ${sync.added} new` : ''}`
+    : sync.status === 'error' ? `Couldn't check for new draws (${sync.message}). Trying again shortly.`
+    : waiting !== null ? `${DRAW_NAMES[waiting]} result not out yet. It usually shows 5 to 10 minutes after the draw. Checking every minute${at ? ` (last ${at})` : ''}.`
+    : sync.at ? `Checked ${at}. ${sync.added ? `${sync.added} new result${sync.added > 1 ? 's' : ''} added.` : 'All results are up to date.'}`
     : 'Not checked yet.';
 
   return (

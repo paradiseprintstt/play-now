@@ -7,7 +7,7 @@ import { STANDARD, UPSIZE } from '../config/payouts';
 import bundled from '../data/draws.json';
 import {
   type Draw, type DrawTime, type MegaChoice, type Multipliers, type Ticket,
-  drawKey, fromTuples, mergeDraws, normaliseCodes, ticketConfig,
+  DRAW_MINUTES, drawKey, fromTuples, mergeDraws, normaliseCodes, ticketConfig, ttNow,
 } from './playwhe';
 
 export type LineSetup = { amt: string; mega: MegaChoice; megaAmt: string };
@@ -165,16 +165,47 @@ export const actions = {
 };
 
 // ---------- automatic draw updates ----------
+// The raw GitHub link is cached for up to 5 minutes, so a new result can show up late.
+// While a result is due, ask GitHub's API instead: it gives the newest file (cached at most 1 minute).
+// The API allows about 60 requests an hour per network, so it's only used while waiting, with the raw link as fallback.
+const API_URL = DRAWS_URL?.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/, 'https://api.github.com/repos/$1/$2/contents/$4?ref=$3');
+
+/** The draw whose result we're waiting for: it has happened (2+ minutes ago, under an hour ago) but isn't in yet. */
+export function waitingFor(): DrawTime | null {
+  const now = ttNow();
+  const have = new Set(derive().all.map((d) => drawKey(d.d, d.t)));
+  for (let t = 3; t >= 0; t--) {
+    const since = now.minutes - DRAW_MINUTES[t];
+    if (since >= 2 && since <= 60 && !have.has(drawKey(now.date, t))) return t as DrawTime;
+  }
+  return null;
+}
+
+type Tuples = { draws: [string, number, number, string][] };
+async function fetchFromApi(): Promise<Tuples> {
+  // No custom headers (they'd trigger a CORS preflight); the default reply carries the file base64-encoded.
+  const res = await fetch(`${API_URL}&t=${Date.now()}`);
+  if (!res.ok) throw new Error(`API said ${res.status}`);
+  const j = (await res.json()) as { content: string };
+  const bytes = Uint8Array.from(atob(j.content.replace(/\s/g, '')), (ch) => ch.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function fetchFromRaw(): Promise<Tuples> {
+  const res = await fetch(`${DRAWS_URL}?t=${Math.floor(Date.now() / 60000)}`);
+  if (!res.ok) throw new Error(`Server said ${res.status}`);
+  return res.json();
+}
+
 let inFlight = false;
 export async function syncDraws() {
   if (!DRAWS_URL || inFlight) return;
   inFlight = true;
   set({ sync: { ...state.sync, status: 'syncing' } }, false);
   try {
-    // No custom headers: they make browsers send a CORS preflight that GitHub rejects.
-    const res = await fetch(`${DRAWS_URL}?t=${Math.floor(Date.now() / 60000)}`);
-    if (!res.ok) throw new Error(`Server said ${res.status}`);
-    const body = (await res.json()) as { draws: [string, number, number, string][] };
+    let body: Tuples;
+    if (API_URL && waitingFor() !== null) {
+      try { body = await fetchFromApi(); } catch { body = await fetchFromRaw(); }
+    } else body = await fetchFromRaw();
     const incoming = fromTuples(body.draws);
     const before = derive().all.length;
     set({ syncedDraws: incoming });

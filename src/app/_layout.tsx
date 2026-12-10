@@ -7,7 +7,7 @@ import { useFonts, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakar
 import { PermanentMarker_400Regular } from '@expo-google-fonts/permanent-marker';
 import { Intro } from '@/components/Intro';
 import { ToastHost } from '@/components/Toast';
-import { getState, hydrate, syncDraws, useStore } from '@/lib/store';
+import { getState, hydrate, syncDraws, useStore, waitingFor } from '@/lib/store';
 import { ttNow } from '@/lib/playwhe';
 import { useColors } from '@/lib/theme';
 
@@ -25,7 +25,11 @@ export default function RootLayout() {
   // Check for new draws when the app comes to the front, and every few minutes while it's open.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && syncDraws());
-    const id = setInterval(syncDraws, SYNC_EVERY_MS);
+    // Every minute while a result is due; otherwise every few minutes.
+    const id = setInterval(() => {
+      const last = getState().sync.at ?? 0;
+      if (waitingFor() !== null || Date.now() - last >= SYNC_EVERY_MS) syncDraws();
+    }, 60 * 1000);
     return () => { sub.remove(); clearInterval(id); };
   }, []);
 
