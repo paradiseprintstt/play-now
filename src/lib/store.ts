@@ -115,6 +115,13 @@ export const actions = {
     const copy = { ...state.calc[i], key: uid(), nums: [...state.calc[i].nums], custom: { ...state.calc[i].custom }, times: [...state.calc[i].times] };
     set({ calc: [...state.calc.slice(0, i + 1), copy, ...state.calc.slice(i + 1)] });
   },
+  /** Puts a number on a calculator ticket: the last one being built, or a fresh one. */
+  playNumber: (n: number, date: string, fresh = false) => {
+    const last = state.calc[state.calc.length - 1];
+    if (fresh || !last) { set({ calc: [...state.calc, { ...newCalc(date), nums: [n] }] }); return; }
+    if (last.nums.includes(n)) return;
+    set({ calc: state.calc.map((c) => (c === last ? { ...c, nums: [...c.nums, n].sort((a, b) => a - b) } : c)) });
+  },
   removeCalc: (key: string) => state.calc.length > 1 && set({ calc: state.calc.filter((c) => c.key !== key) }),
 
   /** Saves every number on the slip as its own line, linked by one slipId. */

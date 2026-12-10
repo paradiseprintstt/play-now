@@ -5,7 +5,7 @@ import { Screen, Card, T, Row, Chip, Button, Input } from '@/components/ui';
 import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
-export const APP_BUILD = '2.6 (10 Dec 2026)';
+export const APP_BUILD = '2.7 (10 Dec 2026)';
 
 export default function Settings() {
   const c = useColors();

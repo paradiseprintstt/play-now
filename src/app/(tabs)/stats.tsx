@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { PlayNumberSheet } from '@/components/PlayNumberSheet';
 import { Screen, Card, T, H3, Row, Chip, Stats, Stat, NumBall, BallTag, DrawBalls, KV, Input, Button } from '@/components/ui';
 import { DRAW_CLOCK, DRAW_NAMES, MARKS, fmtDate, parseLine, stats, type Draw } from '@/lib/playwhe';
 import { actions, useDraws } from '@/lib/store';
@@ -13,6 +15,7 @@ export default function StatsScreen() {
   const [time, setTime] = useState<number | 'all'>('all');
   const [win, setWin] = useState<(typeof WINDOWS)[number][0]>('all');
   const [sel, setSel] = useState<number | null>(null);
+  const [play, setPlay] = useState<number | null>(null);
 
   const list: Draw[] = useMemo(() => {
     let l = time === 'all' ? all : all.filter((x) => x.t === time);
@@ -59,29 +62,33 @@ export default function StatsScreen() {
         <Row gap={10}>{(['W', 'GB', 'MB', 'MU', 'MX', 'BB'] as const).map((k) => <BallTag key={k} k={k} count={s.balls[k]} />)}</Row>
       </Card>
 
-      <Card tip="hot" title="Hot numbers" sub={`Drawn most often in this window. On average each number plays ${fmtPct(AVG)} of draws.`}>
+      <Card tip="hot" title="Hot numbers" sub={`Drawn most often in this window. On average each number plays ${fmtPct(AVG)} of draws. Tap one to play it.`}>
         {s.hot.map((n, i) => (
-          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} ${MARKS[n]}, play this number`} onPress={() => setPlay(n)}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
             <NumBall n={n} size={34} yellow />
             <View style={{ width: 92 }}><T bold size={13}>{MARKS[n]}</T><T mute size={11}>{s.count[n]} times</T></View>
             <View style={{ flex: 1, height: 8, borderRadius: 99, backgroundColor: c.chip, overflow: 'hidden' }}>
               <View style={{ width: `${Math.min(100, (pct(n) / (pct(s.hot[0]) || 1)) * 100)}%`, height: 8, borderRadius: 99, backgroundColor: c.dark ? c.yellow : c.blue }} />
             </View>
             <T bold size={13} style={{ width: 44, textAlign: 'right' }}>{fmtPct(pct(n))}</T>
-          </View>
+            <Ionicons name="add-circle" size={20} color={c.blue2} />
+          </Pressable>
         ))}
       </Card>
 
-      <Card tip="overdue" title="Overdue numbers" sub="Longest since last drawn. The % is how often a wait this long happens by chance.">
+      <Card tip="overdue" title="Overdue numbers" sub="Longest since last drawn. The % is how often a wait this long happens by chance. Tap one to play it.">
         {s.overdue.map((n, i) => (
-          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} ${MARKS[n]}, play this number`} onPress={() => setPlay(n)}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}>
             <NumBall n={n} size={34} />
             <View style={{ flex: 1 }}><T bold size={13}>{MARKS[n]}</T><T mute size={11}>{s.count[n]} times in total</T></View>
             <View style={{ alignItems: 'flex-end' }}>
               <T bold size={14}>{sinceText(n)}</T>
               <T mute size={11}>{s.since(n) === Infinity ? '' : `${gapChance(n) < 0.1 ? '<0.1' : gapChance(n).toFixed(1)}% chance`}</T>
             </View>
-          </View>
+            <Ionicons name="add-circle" size={20} color={c.blue2} />
+          </Pressable>
         ))}
       </Card>
 
@@ -101,6 +108,7 @@ export default function StatsScreen() {
             <KV k="Last drawn" v={selLast ? `${fmtDate(selLast.d)}, ${DRAW_NAMES[selLast.t]}` : 'Not in this window'} />
             <KV k="Draws since" v={sinceText(sel)} />
             <KV k="With Mega Ball / Ultra / Xtreme / Bonus" v={`${s.withMega[sel].MB} / ${s.withMega[sel].MU} / ${s.withMega[sel].MX} / ${s.withMega[sel].BB}`} />
+            <View style={{ flexDirection: 'row', marginTop: 10 }}><Button icon="add" label={`Play ${sel}`} onPress={() => setPlay(sel)} /></View>
           </View>
         )}
       </Card>
@@ -114,6 +122,8 @@ export default function StatsScreen() {
           </View>))}
       </Card>
 
+      <PlayNumberSheet n={play} onClose={() => setPlay(null)}
+        lines={play === null ? [] : [`Drawn ${s.count[play]} times (${fmtPct(pct(play))} of draws)`, s.since(play) === Infinity ? 'Not drawn in this window' : `Last drawn ${s.since(play)} draws ago`]} />
     </Screen>
   );
 }
