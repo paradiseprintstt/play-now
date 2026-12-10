@@ -1,3 +1,4 @@
+import { MoroSays } from '@/components/Moro';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, Card, T, Stats, Stat, Button } from '@/components/ui';
@@ -35,7 +36,7 @@ export default function Tickets() {
       </Card>
 
       <Card title="5 most recent tickets">
-        {recent.length === 0 && <T mute>No tickets yet. Build one in the Calculator and save it.</T>}
+        {recent.length === 0 && <MoroSays pose="shell" motion="wiggle" size={72}>No tickets yet. Build one in the Calculator and save it.</MoroSays>}
         <View style={{ gap: 8 }}>{recent.map((s) => <SlipRow key={s.key} s={s} />)}</View>
         <T mute size={12.5} style={{ marginTop: 10 }}>Older tickets are in My tickets at the top right.</T>
       </Card>

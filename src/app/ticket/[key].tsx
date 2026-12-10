@@ -1,3 +1,4 @@
+import { MoroSays } from '@/components/Moro';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -56,8 +57,10 @@ export default function SlipDetail() {
         <KV k="Up to, with mega balls" v={money(bestUp)} vColor={c.green} />
         <T mute size={12.5}>Waiting for this draw. Approx winnings - tax may apply.</T>
       </>}
-      {s.status === 'won' && <><KV k="You won" v={money(s.won)} vColor={c.green} /><T mute size={12.5}>Approx winnings - tax may apply.</T></>}
-      {s.status === 'lost' && <T bold color={c.red} style={{ marginTop: 6 }}>This slip didn't win.</T>}
+      {s.status === 'won' && <><KV k="You won" v={money(s.won)} vColor={c.green} /><T mute size={12.5}>Approx winnings - tax may apply.</T>
+        <View style={{ marginTop: 10 }}><MoroSays pose="cheer" motion="cheer">{`You won about ${money(s.won)}! Take your ticket to an agent to collect.`}</MoroSays></View></>}
+      {s.status === 'lost' && <><T bold color={c.red} style={{ marginTop: 6 }}>This slip didn't win.</T>
+        <View style={{ marginTop: 10 }}><MoroSays pose="shrug">Not this time. Every draw is separate, so past results don't change the odds.</MoroSays></View></>}
 
       <View style={{ flexDirection: 'row', marginTop: 18 }}>
         <Button kind="danger" icon="trash" label={confirm ? 'Tap again to remove' : s.nums.length > 1 ? 'Remove slip' : 'Remove ticket'}

@@ -3,8 +3,9 @@ import { router } from 'expo-router';
 import { InstallBanner } from '@/components/InstallBanner';
 import { Screen, Card, T, NumBall, DrawBalls, Button, NextDrawCard } from '@/components/ui';
 import { SlipRow } from '@/components/SlipRow';
+import { MoroSays, type Pose } from '@/components/Moro';
 import { InfoTip } from '@/components/InfoTip';
-import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, pad2, slips, ttNow } from '@/lib/playwhe';
+import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, money, pad2, slips, ttNow } from '@/lib/playwhe';
 import { syncConfigured, syncDraws, useDraws, useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 
@@ -22,6 +23,21 @@ export default function Today() {
   const earlier = all.filter((x) => x.d < now.date);
   const mine = slips(entries(tickets, map)).filter((s) => s.date === now.date).sort((a, b) => a.time - b.time);
 
+  // What Moro says at the top of the page.
+  const wonToday = mine.filter((s) => s.status === 'won');
+  const lastT = [3, 2, 1, 0].find((t) => map.has(drawKey(now.date, t)));
+  const nextT = [0, 1, 2, 3].find((t) => now.minutes < DRAW_MINUTES[t]);
+  const nextLine = nextT === undefined ? 'That was the last draw for today.' : `Next up: ${DRAW_NAMES[nextT]} at ${DRAW_CLOCK[nextT]}.`;
+  let moro: { pose: Pose; motion: 'idle' | 'cheer' | 'wiggle'; text: string };
+  if (wonToday.length) moro = { pose: 'cheer', motion: 'cheer', text: `Your ticket won! About ${money(wonToday.reduce((a, s) => a + s.won, 0))} today.` };
+  else if (lastT === undefined) moro = { pose: 'wave', motion: 'idle', text: `Hi, I'm Moro! ${nextT === undefined ? 'No results yet today.' : `First draw is ${DRAW_NAMES[nextT]} at ${DRAW_CLOCK[nextT]}.`}` };
+  else {
+    const n = map.get(drawKey(now.date, lastT))!.n;
+    moro = n === 25
+      ? { pose: 'cheer', motion: 'cheer', text: `${DRAW_NAMES[lastT]} played 25, Morocoy. That's me! ${nextLine}` }
+      : { pose: 'point', motion: 'wiggle', text: `${DRAW_NAMES[lastT]} played ${n}, ${MARKS[n]}. ${nextLine}` };
+  }
+
   const syncText =
     !syncConfigured() ? 'Automatic updates are not set up yet.'
     : sync.status === 'syncing' ? 'Checking for new draws...'
@@ -35,6 +51,8 @@ export default function Today() {
         <T mute size={13} bold>{LONG_DAY[d.getUTCDay()]}, {d.getUTCDate()} {LONG_MONTH[d.getUTCMonth()]}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8 }}>Today's draws</Text><InfoTip k="draw" size={20} /></View>
       </View>
+
+      <MoroSays pose={moro.pose} motion={moro.motion}>{moro.text}</MoroSays>
 
       <InstallBanner />
 

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BallTag, Button, NumBall, T, tap } from '@/components/ui';
+import { Moro } from '@/components/Moro';
 import { DRAW_CLOCK, DRAW_NAMES, MARKS } from '@/lib/playwhe';
 import { AGENT_STEPS } from '@/lib/learn';
 import { STANDARD } from '@/config/payouts';
@@ -23,6 +24,7 @@ export default function Welcome() {
       body: 'Play Whe is a simple numbers game. There are 36 numbers, called marks, and one is drawn at each of the 4 daily draws. Pick a mark, and if it comes, you win.',
       art: () => (
         <View style={{ gap: 8, width: '100%' }}>
+          <View style={{ alignItems: 'center', marginBottom: 4 }}><Moro pose="wave" size={120} /></View>
           {DRAW_NAMES.map((n, k) => (
             <View key={n} style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: c.card, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14 }}>
               <T bold>{n}</T><T mute>{DRAW_CLOCK[k]}</T>

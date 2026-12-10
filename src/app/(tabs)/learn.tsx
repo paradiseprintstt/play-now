@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Screen, Card, T, NumBall, BallTag, tap } from '@/components/ui';
+import { MoroSays } from '@/components/Moro';
 import { DRAW_CLOCK, DRAW_NAMES, MARKS } from '@/lib/playwhe';
 import { AGENT_STEPS, EXAMPLES, TIPS } from '@/lib/learn';
 import { STANDARD, UPSIZE } from '@/config/payouts';
@@ -35,6 +36,8 @@ export default function Learn() {
         <T mute bold size={13}>New to NLCB games?</T>
         <Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8 }}>Learn to play</Text>
       </View>
+
+      <MoroSays pose="think">Not sure where to start? Take the quick guide. I'll show you how it all works.</MoroSays>
 
       <Pressable accessibilityRole="button" onPress={() => { tap(); router.push('/welcome'); }}
         style={({ pressed }) => ({ backgroundColor: c.blue, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.9 : 1 })}>

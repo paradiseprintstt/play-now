@@ -1,4 +1,5 @@
 // My tickets: every saved slip, grouped by day, with tap-to-expand rows and a Select mode for removing many at once.
+import { MoroSays } from '@/components/Moro';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -188,7 +189,8 @@ export default function MyTickets() {
         </ScrollView>
       )}
 
-      {sort === 'date' ? (
+      {all.length === 0 && <View style={{ marginTop: 8 }}><MoroSays pose="shell" motion="wiggle" size={72}>Nothing here yet. Tickets you save in the Calculator show up here.</MoroSays></View>}
+      {all.length > 0 && (sort === 'date' ? (
         <>
           <H3>Pending ({pending.length})</H3>
           {pending.length ? group(pending) : <T mute>Nothing pending.</T>}
@@ -203,7 +205,7 @@ export default function MyTickets() {
               selecting={selecting} selected={picked.has(s.key)} onSelect={() => toggle(s.key)} />
           ))}
         </View>
-      )}
+      ))}
     </Sheet>
   );
 }
