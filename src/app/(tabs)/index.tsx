@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, Card, T, NumBall, DrawBalls, Button, NextDrawCard } from '@/components/ui';
 import { SlipRow } from '@/components/SlipRow';
+import { InfoTip } from '@/components/InfoTip';
 import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, pad2, slips, ttNow } from '@/lib/playwhe';
 import { syncConfigured, syncDraws, useDraws, useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
@@ -31,7 +32,7 @@ export default function Today() {
     <Screen>
       <View style={{ gap: 2, marginTop: 6 }}>
         <T mute size={13} bold>{LONG_DAY[d.getUTCDay()]}, {d.getUTCDate()} {LONG_MONTH[d.getUTCMonth()]}</T>
-        <Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8 }}>Today's draws</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8 }}>Today's draws</Text><InfoTip k="draw" size={20} /></View>
       </View>
 
       <NextDrawCard />
@@ -59,7 +60,7 @@ export default function Today() {
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 }}>
-        <Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 17 }}>Your tickets today</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 17 }}>Your tickets today</Text><InfoTip k="slip" /></View>
         <Text onPress={() => router.push('/my-tickets')} style={{ color: c.blue2, fontFamily: fonts.bodyBold, fontSize: 13 }}>See all</Text>
       </View>
       {mine.length === 0

@@ -34,7 +34,7 @@ export default function StatsScreen() {
 
   return (
     <Screen>
-      <Card title="Draw stats" sub="Past results only. Every draw is independent: each number always has the same 1 in 36 chance, so these are stats, not tips.">
+      <Card tip="odds" title="Draw stats" sub="Past results only. Every draw is independent: each number always has the same 1 in 36 chance, so these are stats, not tips.">
         <H3>Draw time</H3>
         <Row gap={6}>
           <Chip label="All" on={time === 'all'} onPress={() => setTime('all')} />
@@ -59,7 +59,7 @@ export default function StatsScreen() {
         <Row gap={10}>{(['W', 'GB', 'MB', 'MU', 'MX', 'BB'] as const).map((k) => <BallTag key={k} k={k} count={s.balls[k]} />)}</Row>
       </Card>
 
-      <Card title="Hot numbers" sub={`Drawn most often in this window. On average each number plays ${fmtPct(AVG)} of draws.`}>
+      <Card tip="hot" title="Hot numbers" sub={`Drawn most often in this window. On average each number plays ${fmtPct(AVG)} of draws.`}>
         {s.hot.map((n, i) => (
           <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
             <NumBall n={n} size={34} yellow />
@@ -72,7 +72,7 @@ export default function StatsScreen() {
         ))}
       </Card>
 
-      <Card title="Overdue numbers" sub="Longest since last drawn. The % is how often a wait this long happens by chance.">
+      <Card tip="overdue" title="Overdue numbers" sub="Longest since last drawn. The % is how often a wait this long happens by chance.">
         {s.overdue.map((n, i) => (
           <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
             <NumBall n={n} size={34} />

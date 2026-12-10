@@ -18,7 +18,7 @@ export default function Calculator() {
 
   return (
     <Screen>
-      <Card title="Winnings calculator" sub="Build a ticket to see what you could win per draw. Save it to track it against the results.">
+      <Card tip="upsize" title="Winnings calculator" sub="Build a ticket to see what you could win per draw. Save it to track it against the results.">
         <Row>
           <Chip label="Standard payouts" on={!promo} onPress={() => actions.setPromo(false)} />
           <Chip label="Upsize promo" on={promo} onPress={() => actions.setPromo(true)} />
@@ -99,12 +99,12 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
       </View>
       <NumberPicker key={pickerKey} value={t.nums} onChange={setNums} />
 
-      <H3>{many ? 'For every number' : 'Your play'}</H3>
+      <H3 tip="payout">{many ? 'For every number' : 'Your play'}</H3>
       <Row>
         <Field label="Amount on number ($)"><Input keyboardType="decimal-pad" value={t.amt} onChangeText={(v) => up({ amt: v })} /></Field>
         {t.mega !== 'none' && <Field label={`Mega amount${t.mega === 'ALL' ? ' per ball' : ''} ($)`}><Input keyboardType="decimal-pad" value={t.megaAmt} onChangeText={(v) => up({ megaAmt: v })} /></Field>}
       </Row>
-      <H3>Mega Mixx ball</H3>
+      <H3 tip="megaMixx">Mega Mixx ball</H3>
       <MegaPicker value={t.mega} onChange={(v) => up({ mega: v })} />
       {capped && <T mute size={12.5} style={{ marginTop: 6 }}>The mega amount can't be more than the number amount, so {money(shared.megaAmt)} is used.</T>}
       {t.mega === 'ALL' && <T mute size={12.5} style={{ marginTop: 6 }}>All balls plays each number three times, once with each of {Object.values(MEGA_NAMES).join(', ')}.</T>}

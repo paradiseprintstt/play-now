@@ -8,6 +8,8 @@ import { BALL_COLORS, fonts, useColors } from '@/lib/theme';
 import { DRAW_CLOCK, DRAW_NAMES, type Draw, codes, fmtCountdown, fmtCountdownShort, nextDraw, entries, slips } from '@/lib/playwhe';
 import { actions, useDraws, useStore } from '@/lib/store';
 import { useTabSwipe } from './useTabSwipe';
+import { InfoTip } from './InfoTip';
+import type { TipKey } from '@/lib/learn';
 
 export const tap = () => Haptics.selectionAsync().catch(() => {});
 
@@ -74,11 +76,11 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-export function Card({ title, sub, children, style, accent }: { title?: string; sub?: string; children?: ReactNode; style?: ViewStyle; accent?: boolean }) {
+export function Card({ title, sub, children, style, accent, tip }: { title?: string; sub?: string; children?: ReactNode; style?: ViewStyle; accent?: boolean; tip?: TipKey }) {
   const c = useColors();
   return (
     <View style={[styles.card, { backgroundColor: c.card, shadowColor: '#0B1B3D', shadowOpacity: c.dark ? 0 : 0.07, borderColor: c.dark ? c.line : 'transparent' }, accent && { borderTopWidth: 4, borderTopColor: c.yellow }, style]}>
-      {title ? <Text style={[styles.h2, { color: c.ink }]}>{title}</Text> : null}
+      {title ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text style={[styles.h2, { color: c.ink }]}>{title}</Text>{tip ? <InfoTip k={tip} /> : null}</View> : null}
       {sub ? <Text style={[styles.sub, { color: c.mute }]}>{sub}</Text> : null}
       {children}
     </View>
@@ -90,8 +92,9 @@ export function T({ children, mute, bold, size = 15, color, style }: { children:
   return <Text style={[{ color: color ?? (mute ? c.mute : c.ink), fontFamily: bold ? fonts.bodyBold : fonts.body, fontSize: size }, style]}>{children}</Text>;
 }
 
-export function H3({ children }: { children: ReactNode }) {
+export function H3({ children, tip }: { children: ReactNode; tip?: TipKey }) {
   const c = useColors();
+  if (tip) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={[styles.h3, { color: c.mute }]}>{children}</Text><View style={{ marginTop: 8 }}><InfoTip k={tip} size={15} /></View></View>;
   return <Text style={[styles.h3, { color: c.mute }]}>{children}</Text>;
 }
 

@@ -23,6 +23,7 @@ type State = {
   calc: CalcTicket[];
   promo: boolean;
   theme: ThemePref;
+  onboarded: boolean; // has seen the beginner's guide
   userDraws: Draw[];
   syncedDraws: Draw[];
   sync: SyncState;
@@ -39,7 +40,7 @@ const migrateCalc = (c: CalcTicket & { num?: number }): CalcTicket => ({ ...c, n
 
 let state: State = {
   ready: false, tickets: [], calc: [], 
-  promo: false, theme: 'auto', userDraws: [], syncedDraws: [], sync: { status: DRAWS_URL ? 'idle' : 'off' },
+  promo: false, theme: 'auto', onboarded: false, userDraws: [], syncedDraws: [], sync: { status: DRAWS_URL ? 'idle' : 'off' },
 };
 const listeners = new Set<() => void>();
 
@@ -62,8 +63,8 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const { tickets, calc, promo, theme, userDraws, syncedDraws } = state;
-    AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, promo, theme, userDraws, syncedDraws })).catch(() => {});
+    const { tickets, calc, promo, theme, onboarded, userDraws, syncedDraws } = state;
+    AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, promo, onboarded, theme, userDraws, syncedDraws })).catch(() => {});
   }, 250);
 }
 
@@ -86,6 +87,8 @@ export async function hydrate(today: string) {
         tickets: Array.isArray(o.tickets) ? o.tickets : [],
         calc: Array.isArray(o.calc) && o.calc.length ? o.calc.map(migrateCalc) : [newCalc(today)],
         promo: !!o.promo, theme: o.theme ?? 'auto',
+        // People who already used the app (tickets saved) skip the automatic guide.
+        onboarded: o.onboarded ?? (Array.isArray(o.tickets) && o.tickets.length > 0),
         userDraws: Array.isArray(o.userDraws) ? o.userDraws : [],
         syncedDraws: Array.isArray(o.syncedDraws) ? o.syncedDraws : [],
         ready: true,
@@ -99,6 +102,7 @@ export async function hydrate(today: string) {
 // ---------- actions ----------
 export const actions = {
   setTheme: (theme: ThemePref) => set({ theme }),
+  setOnboarded: (onboarded: boolean) => set({ onboarded }),
   setPromo: (promo: boolean) => set({ promo }),
   /** Payouts are set in src/config/payouts.ts; users only choose Standard or Upsize. */
   activeMult: () => ({ ...(state.promo ? UPSIZE : STANDARD) }),

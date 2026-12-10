@@ -33,7 +33,7 @@ export default function SlipDetail() {
         </View>
       )}
 
-      <H3>Your numbers</H3>
+      <H3 tip="mark">Your numbers</H3>
       {s.entries.map((e) => {
         const r = ticketMath(e.ticket, e.ticket.m);
         return (

@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import type { GestureResponderEvent } from 'react-native';
 import { router, usePathname } from 'expo-router';
 
-export const TAB_ORDER = ['/', '/calculator', '/stats', '/tickets', '/settings'] as const;
+export const TAB_ORDER = ['/', '/calculator', '/stats', '/tickets', '/learn', '/settings'] as const;
 
 export function useTabSwipe() {
   const path = usePathname();

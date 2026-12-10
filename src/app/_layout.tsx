@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { PermanentMarker_400Regular } from '@expo-google-fonts/permanent-marker';
 import { Intro } from '@/components/Intro';
-import { hydrate, syncDraws, useStore } from '@/lib/store';
+import { getState, hydrate, syncDraws, useStore } from '@/lib/store';
 import { ttNow } from '@/lib/playwhe';
 import { useColors } from '@/lib/theme';
 
@@ -38,8 +38,10 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="my-tickets" options={{ presentation: 'modal' }} />
         <Stack.Screen name="ticket/[key]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="ticket-guide" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
-      {intro && <Intro onDone={() => setIntro(false)} />}
+      {intro && <Intro onDone={() => { setIntro(false); if (!getState().onboarded) setTimeout(() => router.push('/welcome'), 60); }} />}
     </>
   );
 }
