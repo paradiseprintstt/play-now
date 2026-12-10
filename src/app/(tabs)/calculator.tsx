@@ -4,6 +4,7 @@ import { Screen, Card, T, H3, Row, Field, Input, Chip, Button, Stats, Stat, NumB
 import { NumberPicker } from '@/components/NumberPicker';
 import { DatePicker } from '@/components/DatePicker';
 import { MegaPicker } from '@/components/MegaPicker';
+import { showToast } from '@/components/Toast';
 import { DRAW_NAMES, MARKS, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, megaLabel, money, pad2, ticketMath, ttNow } from '@/lib/playwhe';
 import { actions, type CalcTicket, type LineSetup, lineSetup, newCalc, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
@@ -85,7 +86,8 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) return setMsg({ ok: false, text: 'Pick a draw date.' });
     if (!t.times.length) return setMsg({ ok: false, text: 'Pick at least one draw time.' });
     const n = actions.saveSlip(t);
-    setMsg({ ok: true, text: `Saved ${n === 1 ? 'the ticket' : `a slip of ${n} numbers`}. Find it in My tickets.` });
+    showToast(n === 1 ? 'Ticket added to My tickets' : `Slip of ${n} numbers added to My tickets`);
+    reset(); // start the next ticket fresh
   };
 
   return (

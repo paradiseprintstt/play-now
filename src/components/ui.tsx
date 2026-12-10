@@ -28,8 +28,8 @@ export function TopBar() {
       <View style={[styles.logo, { backgroundColor: c.yellow }]}><Text style={[styles.logoText, { color: c.onYellow }]}>P</Text></View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.brandTitle, { color: c.ink }]}>Play Now</Text>
-        <Text style={{ color: c.mute, fontFamily: fonts.body, fontSize: 12, fontVariant: ['tabular-nums'] }} accessibilityRole="timer">
-          Next: {DRAW_NAMES[nd.time]} in {fmtCountdownShort(nd.secs)}
+        <Text numberOfLines={1} style={{ color: c.mute, fontFamily: fonts.body, fontSize: 12, fontVariant: ['tabular-nums'] }} accessibilityRole="timer">
+          {DRAW_NAMES[nd.time]} in {fmtCountdownShort(nd.secs)}
         </Text>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={c.dark ? 'Switch to light mode' : 'Switch to dark mode'}

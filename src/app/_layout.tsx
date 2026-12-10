@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useFonts, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { PermanentMarker_400Regular } from '@expo-google-fonts/permanent-marker';
 import { Intro } from '@/components/Intro';
+import { ToastHost } from '@/components/Toast';
 import { getState, hydrate, syncDraws, useStore } from '@/lib/store';
 import { ttNow } from '@/lib/playwhe';
 import { useColors } from '@/lib/theme';
@@ -41,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="ticket-guide" options={{ presentation: 'modal' }} />
         <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
+      <ToastHost />
       {intro && <Intro onDone={() => { setIntro(false); if (!getState().onboarded) setTimeout(() => router.push('/welcome'), 60); }} />}
     </>
   );
