@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { InstallBanner } from '@/components/InstallBanner';
 import { Screen, Card, T, NumBall, DrawBalls, Button, NextDrawCard } from '@/components/ui';
 import { SlipRow } from '@/components/SlipRow';
 import { InfoTip } from '@/components/InfoTip';
@@ -34,6 +35,8 @@ export default function Today() {
         <T mute size={13} bold>{LONG_DAY[d.getUTCDay()]}, {d.getUTCDate()} {LONG_MONTH[d.getUTCMonth()]}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8 }}>Today's draws</Text><InfoTip k="draw" size={20} /></View>
       </View>
+
+      <InstallBanner />
 
       <NextDrawCard />
 

@@ -31,6 +31,13 @@
         flex: 1;
       }
     </style>
+    <script>
+      // Catch Android's install offer early, before the app has loaded, so the Install button can use it.
+      window.__pnInstall = null;
+      window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__pnInstall = e; window.dispatchEvent(new Event('pn-install-ready')); });
+      window.addEventListener('appinstalled', function () { window.__pnInstall = null; try { localStorage.setItem('pn.installed', '1'); } catch (_) {} window.dispatchEvent(new Event('pn-install-ready')); });
+      if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/play-now/sw.js', { scope: '/play-now/' }).catch(function () {}); });
+    </script>
   </head>
 
   <body>

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Share, View } from 'react-native';
+import { Platform, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, Card, T, Row, Chip, Button, Input } from '@/components/ui';
 import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
-export const APP_BUILD = '2.9 (10 Dec 2026)';
+export const APP_BUILD = '3.0 (10 Dec 2026)';
 
 export default function Settings() {
   const c = useColors();
@@ -45,6 +45,12 @@ export default function Settings() {
         {msg && <T bold size={13} color={msg.ok ? c.green : c.red} style={{ marginTop: 6 }}>{msg.text}</T>}
         <T mute size={12.5} style={{ marginTop: 6 }}>Backups from the Play Now web page work here too.</T>
       </Card>
+
+      {Platform.OS === 'web' && (
+        <Card title="Get the app" sub="Add Play Now to your home screen, or share it with a friend.">
+          <Row><Button icon="download-outline" label="Install / share" onPress={() => router.push('/install')} /></Row>
+        </Card>
+      )}
 
       <Card title="Beginner's guide" sub="The quick walkthrough shown when the app is first opened.">
         <Row><Button kind="ghost" icon="play" label="Show the guide again" onPress={() => router.push('/welcome')} /></Row>

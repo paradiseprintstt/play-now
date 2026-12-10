@@ -40,6 +40,7 @@ export default function RootLayout() {
         <Stack.Screen name="my-tickets" options={{ presentation: 'modal' }} />
         <Stack.Screen name="ticket/[key]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="ticket-guide" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="install" options={{ presentation: 'modal' }} />
         <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
       <ToastHost />
