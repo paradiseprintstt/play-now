@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_MULT as M, ticketMath, entries, drawKey, parseLine, nextDraw, stats, slips, type Ticket, type Draw } from './playwhe.ts';
+import { DEFAULT_MULT as M, megaChoiceOf, megaKeysOf, ticketMath, entries, drawKey, parseLine, nextDraw, stats, slips, type Ticket, type Draw } from './playwhe.ts';
 
 test('all balls $5 / $5 per ball matches the original app', () => {
   const r = ticketMath({ amt: 5, mega: 'ALL', megaAmt: 5 }, M);
@@ -69,4 +69,14 @@ test('stats count white balls and megas', () => {
   assert.equal(s.balls.W, 1);
   assert.equal(s.balls.MB, 1);
   assert.equal(s.balls.BB, 1);
+});
+
+test('two mega balls: two lines, each with its own ball', () => {
+  const r = ticketMath({ amt: 3, mega: 'MB+MU', megaAmt: 2 }, M);
+  assert.equal(r.lines, 2);
+  assert.deepEqual(r.megas, ['MB', 'MU']);
+  assert.equal(r.wagered, 3 * 2 + 2 * 2);
+  assert.equal(megaChoiceOf(['MX', 'MB']), 'MB+MX');
+  assert.equal(megaChoiceOf(['MX', 'MB', 'MU']), 'ALL');
+  assert.deepEqual(megaKeysOf('ALL'), ['MB', 'MU', 'MX']);
 });

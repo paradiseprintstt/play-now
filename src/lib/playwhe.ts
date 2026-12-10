@@ -3,7 +3,8 @@
 export type DrawTime = 0 | 1 | 2 | 3;
 export type Draw = { d: string; t: DrawTime; n: number; c: string };
 export type MegaKey = 'MB' | 'MU' | 'MX';
-export type MegaChoice = 'none' | MegaKey | 'ALL';
+/** No mega, one ball, two balls ('MB+MU'), or all three. Each ball plays the number once more (its own line). */
+export type MegaChoice = 'none' | MegaKey | 'MB+MU' | 'MB+MX' | 'MU+MX' | 'ALL';
 export type Multipliers = { N: number; MB: number; MU: number; MX: number; BB: number };
 
 export type Ticket = {
@@ -25,6 +26,18 @@ export const DRAW_MINUTES = [630, 780, 960, 1140]; // minutes after midnight, Tr
 export const TT_OFFSET_HOURS = -4; // Trinidad and Tobago: UTC-4, no daylight saving
 
 export const MEGA_NAMES: Record<MegaKey, string> = { MB: 'Mega Ball', MU: 'Mega Ultra', MX: 'Mega Xtreme' };
+const MEGA_ORDER: MegaKey[] = ['MB', 'MU', 'MX'];
+/** The balls in a mega choice, in MB, MU, MX order. */
+export function megaKeysOf(m: MegaChoice): MegaKey[] {
+  if (m === 'none') return [];
+  if (m === 'ALL') return [...MEGA_ORDER];
+  return MEGA_ORDER.filter((k) => m.split('+').includes(k));
+}
+/** Turn a set of balls back into a mega choice. */
+export function megaChoiceOf(keys: MegaKey[]): MegaChoice {
+  const ks = MEGA_ORDER.filter((k) => keys.includes(k));
+  return ks.length === 0 ? 'none' : ks.length === 3 ? 'ALL' : (ks.join('+') as MegaChoice);
+}
 export const DEFAULT_MULT: Multipliers = { N: 26, MB: 70, MU: 100, MX: 125, BB: 40 };
 
 export const MARKS = [
@@ -57,11 +70,10 @@ export const isWhite = (x: Draw) => {
 // ---------- tickets ----------
 
 export function ticketConfig(t: Pick<Ticket, 'amt' | 'mega' | 'megaAmt'>) {
-  const all = t.mega === 'ALL';
-  const megas: MegaKey[] = t.mega === 'none' ? [] : t.mega === 'ALL' ? ['MB', 'MU', 'MX'] : [t.mega];
+  const megas = megaKeysOf(t.mega);
   const amt = Math.max(0, Number(t.amt) || 0);
   const megaAmt = Math.min(Math.max(0, Number(t.megaAmt) || 0), amt); // mega can't exceed number stake
-  return { lines: all ? 3 : 1, megas, amt, megaAmt };
+  return { lines: Math.max(1, megas.length), megas, amt, megaAmt }; // each ball is its own line
 }
 
 /** Per-draw figures for one ticket. */
@@ -75,7 +87,9 @@ export function ticketMath(t: Pick<Ticket, 'amt' | 'mega' | 'megaAmt'>, m: Multi
 
 export function megaLabel(t: Pick<Ticket, 'amt' | 'mega' | 'megaAmt'>) {
   const c = ticketConfig(t);
-  return t.mega === 'none' ? 'No mega ball' : t.mega === 'ALL' ? `All balls, ${money(c.megaAmt)} each` : `${MEGA_NAMES[t.mega]} ${money(c.megaAmt)}`;
+  if (!c.megas.length) return 'No mega ball';
+  if (c.megas.length === 1) return `${MEGA_NAMES[c.megas[0]]} ${money(c.megaAmt)}`;
+  return `${t.mega === 'ALL' ? 'All balls' : c.megas.join(' + ')}, ${money(c.megaAmt)} each`;
 }
 
 export type Status = 'pending' | 'won' | 'lost';

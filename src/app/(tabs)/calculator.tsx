@@ -5,7 +5,7 @@ import { NumberPicker } from '@/components/NumberPicker';
 import { DatePicker } from '@/components/DatePicker';
 import { MegaPicker } from '@/components/MegaPicker';
 import { showToast } from '@/components/Toast';
-import { DRAW_NAMES, MARKS, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, megaLabel, money, pad2, ticketMath, ttNow } from '@/lib/playwhe';
+import { DRAW_NAMES, MARKS, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, megaKeysOf, megaLabel, money, pad2, ticketMath, ttNow } from '@/lib/playwhe';
 import { actions, type CalcTicket, type LineSetup, lineSetup, newCalc, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
@@ -114,12 +114,12 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
       <H3 tip="payout">{many ? 'For every number' : 'Your play'}</H3>
       <Row>
         <Field label="Amount on number ($)"><Input keyboardType="decimal-pad" value={t.amt} onChangeText={(v) => up({ amt: v })} onBlur={() => fitMega(t.amt, t.megaAmt, (m) => up({ megaAmt: m }))} /></Field>
-        {t.mega !== 'none' && <Field label={`Mega amount${t.mega === 'ALL' ? ' per ball' : ''} ($)`}><Input keyboardType="decimal-pad" value={t.megaAmt} onChangeText={(v) => typeMega(v, t.amt, (m) => up({ megaAmt: m }))} /></Field>}
+        {t.mega !== 'none' && <Field label={`Mega amount${megaKeysOf(t.mega).length > 1 ? ' per ball' : ''} ($)`}><Input keyboardType="decimal-pad" value={t.megaAmt} onChangeText={(v) => typeMega(v, t.amt, (m) => up({ megaAmt: m }))} /></Field>}
       </Row>
       <H3 tip="megaMixx">Mega Mixx ball</H3>
       <MegaPicker value={t.mega} onChange={(v) => up({ mega: v })} />
       {(megaNote || capped) && t.mega !== 'none' && <T bold size={12.5} color={c.red} style={{ marginTop: 6 }}>A Mega ball can't be more than the amount on the number{capped ? `, so it will be ${money(shared.megaAmt)}` : ''}.</T>}
-      {t.mega === 'ALL' && <T mute size={12.5} style={{ marginTop: 6 }}>All balls plays each number three times, once with each of {Object.values(MEGA_NAMES).join(', ')}.</T>}
+      {megaKeysOf(t.mega).length > 1 && <T mute size={12.5} style={{ marginTop: 6 }}>Each ball is its own line, so each number is played {megaKeysOf(t.mega).length} times, once with each of {megaKeysOf(t.mega).map((k) => MEGA_NAMES[k]).join(', ')}.</T>}
 
       {many && (
         <View style={{ marginTop: 12, gap: 6 }}>
@@ -140,7 +140,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
                   <View style={{ gap: 8 }}>
                     <Row>
                       <Field label="Amount ($)"><Input keyboardType="decimal-pad" value={l.amt} onChangeText={(v) => setCustom(n, { amt: v })} onBlur={() => fitMega(l.amt, l.megaAmt, (m) => setCustom(n, { megaAmt: m }))} /></Field>
-                      {l.mega !== 'none' && <Field label="Mega amount ($)"><Input keyboardType="decimal-pad" value={l.megaAmt} onChangeText={(v) => typeMega(v, l.amt, (m) => setCustom(n, { megaAmt: m }))} /></Field>}
+                      {l.mega !== 'none' && <Field label={`Mega amount${megaKeysOf(l.mega).length > 1 ? ' per ball' : ''} ($)`}><Input keyboardType="decimal-pad" value={l.megaAmt} onChangeText={(v) => typeMega(v, l.amt, (m) => setCustom(n, { megaAmt: m }))} /></Field>}
                     </Row>
                     <MegaPicker value={l.mega} onChange={(v) => setCustom(n, { mega: v })} />
                     {own && <View style={{ flexDirection: 'row' }}><Button small kind="ghost" label="Use the shared setup" onPress={() => clearCustom(n)} /></View>}
