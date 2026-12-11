@@ -1,7 +1,7 @@
 // Stats: hot and overdue numbers first (each with its own draw range), then all 36 numbers,
 // latest draws, a small draw-totals card and ball types. Every section folds; its description stays visible.
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PlayNumberSheet } from '@/components/PlayNumberSheet';
 import { Collapsible } from '@/components/Collapsible';
@@ -100,22 +100,12 @@ export default function StatsScreen() {
         sub="How often each number has played. Tap one for its history.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {Array.from({ length: 36 }, (_, i) => i + 1).map((n) => (
-            <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} ${MARKS[n]}, drawn ${nums.s.count[n]} times`} onPress={() => setSel(sel === n ? null : n)}
+            <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} ${MARKS[n]}, drawn ${nums.s.count[n]} times`} onPress={() => setSel(n)}
               style={{ width: '15.3%', alignItems: 'center', paddingVertical: 8, borderRadius: 14, borderWidth: 1.5, borderColor: sel === n ? c.blue2 : c.line, backgroundColor: sel === n ? c.chip : c.card }}>
               <Text style={{ fontFamily: fonts.display, fontSize: 16, color: c.ink }}>{n}</Text>
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: c.mute }}>{fmtPct(pct(nums.s, n))}</Text>
             </Pressable>))}
         </View>
-        {sel && (
-          <View style={{ marginTop: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}><NumBall n={sel} yellow /><T bold size={17}>{MARKS[sel]}</T></View>
-            <KV k="Drawn" v={`${nums.s.count[sel]} times (${fmtPct(pct(nums.s, sel))} of draws, average ${fmtPct(AVG)})`} />
-            <KV k="Last drawn" v={selLast ? `${fmtDate(selLast.d)}, ${DRAW_NAMES[selLast.t]}` : 'Not in this range'} />
-            <KV k="Draws since" v={sinceText(nums.s, sel)} />
-            <KV k="With Mega Ball / Ultra / Xtreme / Bonus" v={`${nums.s.withMega[sel].MB} / ${nums.s.withMega[sel].MU} / ${nums.s.withMega[sel].MX} / ${nums.s.withMega[sel].BB}`} />
-            <View style={{ flexDirection: 'row', marginTop: 10 }}><Button icon="add" label={`Play ${sel}`} onPress={() => setPlay(sel)} /></View>
-          </View>
-        )}
       </Collapsible>
 
       <DrawHistory collapsible title="Latest draws" sub="Every result, newest first. Tap the calendar to find a day or a month." draws={all} />
@@ -134,6 +124,29 @@ export default function StatsScreen() {
         <Row gap={10}>{(['W', 'GB', 'MB', 'MU', 'MX', 'BB'] as const).map((k) => <BallTag key={k} k={k} count={everything.balls[k]} />)}</Row>
         <T mute size={12.5}>A draw with no balls listed counts as a white ball. Draws whose balls are unknown are left out.</T>
       </Collapsible>
+
+      {/* Tapping a number in "All 36 numbers" opens its details on top of the page. */}
+      <Modal visible={sel !== null} transparent animationType="fade" onRequestClose={() => setSel(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(5,10,30,0.55)', justifyContent: 'center', padding: 20 }} onPress={() => setSel(null)}>
+          {sel !== null && (
+            <Pressable onPress={() => {}} style={{ backgroundColor: c.card, borderRadius: 22, padding: 20, maxWidth: 440, width: '100%', alignSelf: 'center', gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                <NumBall n={sel} yellow />
+                <View style={{ flex: 1 }}><T bold size={18}>{MARKS[sel]}</T><T mute size={12.5}>{rangeLabel(numR)}</T></View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSel(null)} hitSlop={10}
+                  style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
+                  <Ionicons name="close" size={20} color={c.ink} />
+                </Pressable>
+              </View>
+              <KV k="Drawn" v={`${nums.s.count[sel]} times (${fmtPct(pct(nums.s, sel))} of draws, average ${fmtPct(AVG)})`} />
+              <KV k="Last drawn" v={selLast ? `${fmtDate(selLast.d)}, ${DRAW_NAMES[selLast.t]}` : 'Not in this range'} />
+              <KV k="Draws since" v={sinceText(nums.s, sel)} />
+              <KV k="With Mega Ball / Ultra / Xtreme / Bonus" v={`${nums.s.withMega[sel].MB} / ${nums.s.withMega[sel].MU} / ${nums.s.withMega[sel].MX} / ${nums.s.withMega[sel].BB}`} />
+              <View style={{ flexDirection: 'row', marginTop: 12 }}><Button icon="add" label={`Play ${sel}`} onPress={() => { const n = sel; setSel(null); setPlay(n); }} /></View>
+            </Pressable>
+          )}
+        </Pressable>
+      </Modal>
 
       <PlayNumberSheet n={play} onClose={() => setPlay(null)}
         lines={play === null ? [] : [`Drawn ${everything.count[play]} times (${fmtPct(pct(everything, play))} of all draws)`, everything.since(play) === Infinity ? 'Not drawn yet' : `Last drawn ${everything.since(play)} draws ago`]} />
