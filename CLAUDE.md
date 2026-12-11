@@ -25,8 +25,11 @@ Read AGENTS.md too (Expo rules: check versioned docs, use `npx expo install`, ru
 `src/data/draws.json` = `{updated, lastDrawNo, draws: [[date, timeIndex, number, codes]]}`. Draw #27763 = 9 Dec 2026 Midday. History is complete with balls to 9 Dec 2026 midday (14 Nov to 9 Dec read from the owner's screenshots and cross-checked with lotteryguru.com numbers). The site shows 8 and 9 Nov as blank. c === '??' means balls unknown; the app supports it for number-only sources. Source search forms use a Cloudflare bot check: do not automate them.
 
 ## Roadmap
+Notifications: images are ready in public/notify (badge-96.png status bar icon, per-type pictures and banners). Owner leaning to Cloudflare (recommended) over OneSignal; countdown alerts 1 hour and 30 minutes before draws, opt-in.
+
 1. Fill the history gap; connect drawsUrl.
 2. Push notifications when a saved ticket wins (needs expo-notifications + a server or the GitHub job).
-3. Other NLCB games, each with its own confirmed rules and payouts (ask the owner, don't guess).
+3. Other NLCB games, each with its own confirmed rules and payouts (ask the owner, don't guess). The owner wants a side menu to switch between games; each game gets the same layout (Today, Calc, Stats, Tickets, Learn), possibly its own colour scheme and mascot, and its own mini game.
+3a. Practice mini game: a pretend Play Whe draw people can play while waiting between draws (no real money). Each NLCB game later gets its own.
 4. Play again (copy a past ticket), optional weekly spend limit, symbol lookup.
 5. Store submission (see README).
