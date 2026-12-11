@@ -2,7 +2,8 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { InstallBanner } from '@/components/InstallBanner';
 import { Screen, Card, T, NumBall, DrawBalls, Button, NextDrawCard } from '@/components/ui';
-import { SlipRow } from '@/components/SlipRow';
+import { StackedSlips } from '@/components/StackedSlips';
+import { DrawHistory } from '@/components/DrawHistory';
 import { MoroSays, type Pose } from '@/components/Moro';
 import { InfoTip } from '@/components/InfoTip';
 import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, money, pad2, slips, ttNow } from '@/lib/playwhe';
@@ -27,15 +28,15 @@ export default function Today() {
   const wonToday = mine.filter((s) => s.status === 'won');
   const lastT = [3, 2, 1, 0].find((t) => map.has(drawKey(now.date, t)));
   const nextT = [0, 1, 2, 3].find((t) => now.minutes < DRAW_MINUTES[t]);
-  const nextLine = nextT === undefined ? 'That was the last draw for today.' : `Next up: ${DRAW_NAMES[nextT]} at ${DRAW_CLOCK[nextT]}.`;
+  const nextLine = nextT === undefined ? 'That was the last draw for today.' : `Next draw is at ${DRAW_CLOCK[nextT]}.`;
   let moro: { pose: Pose; motion: 'idle' | 'cheer' | 'wiggle'; text: string };
   if (wonToday.length) moro = { pose: 'cheer', motion: 'cheer', text: `Your ticket won! About ${money(wonToday.reduce((a, s) => a + s.won, 0))} today.` };
   else if (lastT === undefined) moro = { pose: 'wave', motion: 'idle', text: `Hi, I'm Moro! ${nextT === undefined ? 'No results yet today.' : `First draw is ${DRAW_NAMES[nextT]} at ${DRAW_CLOCK[nextT]}.`}` };
   else {
     const n = map.get(drawKey(now.date, lastT))!.n;
     moro = n === 25
-      ? { pose: 'cheer', motion: 'cheer', text: `${DRAW_NAMES[lastT]} played 25, Morocoy. That's me! ${nextLine}` }
-      : { pose: 'point', motion: 'wiggle', text: `${DRAW_NAMES[lastT]} played ${n}, ${MARKS[n]}. ${nextLine}` };
+      ? { pose: 'cheer', motion: 'cheer', text: `Last draw: 25 (Morocoy). That's me! ${nextLine}` }
+      : { pose: 'point', motion: 'wiggle', text: `Last draw: ${n} (${MARKS[n]}). ${nextLine}` };
   }
 
   const waiting = waitingFor();
@@ -88,21 +89,10 @@ export default function Today() {
         <Text onPress={() => router.push('/my-tickets')} style={{ color: c.blue2, fontFamily: fonts.bodyBold, fontSize: 13 }}>See all</Text>
       </View>
       {mine.length === 0
-        ? <Card><View style={{ gap: 10 }}><T mute>No tickets for today.</T><View style={{ flexDirection: 'row' }}><Button label="Build a ticket" icon="add" onPress={() => router.push('/calculator')} /></View></View></Card>
-        : <View style={{ gap: 8 }}>{mine.map((s) => <SlipRow key={s.key} s={s} />)}</View>}
+        ? <Card><View style={{ gap: 10 }}><T mute>No tickets for today.</T><View style={{ flexDirection: 'row' }}><Button label="Add a ticket" icon="add" onPress={() => router.push('/calculator')} /></View></View></Card>
+        : <StackedSlips slips={mine} />}
 
-      {earlier.length > 0 && (
-        <Card title="Previous draws">
-          {earlier.slice(-8).reverse().map((x, i) => (
-            <View key={x.d + x.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-              <NumBall n={x.n} size={34} />
-              <T mute size={13} style={{ flex: 1 }}>{fmtDate(x.d)} · {DRAW_NAMES[x.t]}</T>
-              <DrawBalls draw={x} />
-            </View>
-          ))}
-          <T mute size={12} style={{ marginTop: 8 }}>Every draw is independent. Past results don't change the odds of the next one.</T>
-        </Card>
-      )}
+      {earlier.length > 0 && <DrawHistory title="Previous draws" sub="Tap the calendar to find a day or a month." draws={earlier} />}
     </Screen>
   );
 }

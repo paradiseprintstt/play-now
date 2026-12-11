@@ -9,7 +9,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
 /** A date field: shows the chosen date with a calendar icon; tapping opens a month calendar. */
-export function DatePicker({ value, onChange }: { value: string; onChange: (d: string) => void }) {
+/** `compact` shows only a round calendar button. `onMonth` adds a "Whole month" button that returns 'YYYY-MM'. */
+export function DatePicker({ value, onChange, compact, onMonth, label = 'Draw date' }: { value: string; onChange: (d: string) => void; compact?: boolean; onMonth?: (ym: string) => void; label?: string }) {
   const c = useColors();
   const today = ttNow().date;
   const start = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : today;
@@ -25,11 +26,18 @@ export function DatePicker({ value, onChange }: { value: string; onChange: (d: s
 
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Draw date ${fmtDate(start)}. Tap to pick a date`} onPress={show}
+      {compact ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={show} hitSlop={6}
+          style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.line : c.chip })}>
+          <Ionicons name="calendar" size={19} color={c.blue2} />
+        </Pressable>
+      ) : (
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${fmtDate(start)}. Tap to pick a date`} onPress={show}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.chip : c.card, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 })}>
         <Ionicons name="calendar" size={18} color={c.blue2} />
         <T bold>{fmtDate(start)}</T>
       </Pressable>
+      )}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(5,10,30,0.55)', justifyContent: 'center', padding: 20 }} onPress={() => setOpen(false)}>
@@ -59,7 +67,9 @@ export function DatePicker({ value, onChange }: { value: string; onChange: (d: s
                 </View>
               ))}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
-                <Button small kind="ghost" label="Today" onPress={() => { onChange(today); setOpen(false); }} />
+                {onMonth
+                  ? <Button small kind="ghost" label={`All of ${MONTHS[ym.m].slice(0, 3)}`} onPress={() => { onMonth(`${ym.y}-${String(ym.m + 1).padStart(2, '0')}`); setOpen(false); }} />
+                  : <Button small kind="ghost" label="Today" onPress={() => { onChange(today); setOpen(false); }} />}
                 <Button small kind="ghost" label="Close" onPress={() => setOpen(false)} />
               </View>
             </View>

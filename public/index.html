@@ -38,9 +38,36 @@
       window.addEventListener('appinstalled', function () { window.__pnInstall = null; try { localStorage.setItem('pn.installed', '1'); } catch (_) {} window.dispatchEvent(new Event('pn-install-ready')); });
       if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/play-now/sw.js', { scope: '/play-now/' }).catch(function () {}); });
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@800&display=block" />
+    <style id="pn-intro-style">
+      /* Opening animation drawn by the page itself, so it starts the moment the app opens (before the app's code loads). */
+      #pn-intro { position: fixed; inset: 0; z-index: 9999; background: #0B3D91; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: opacity .4s ease; }
+      #pn-intro.out { opacity: 0; pointer-events: none; }
+      #pn-intro .ball { position: relative; width: 150px; height: 150px; border-radius: 50%; background: #FFC72C; box-shadow: inset 0 -8px 0 rgba(0,0,0,.18);
+        display: flex; align-items: center; justify-content: center; animation: pnIn .8s cubic-bezier(.2,.9,.3,1.2) both, pnSpin2 .7s cubic-bezier(.65,0,.35,1) 1.75s both; }
+      #pn-intro .ring { position: absolute; inset: 9px; border-radius: 50%; border: 4px solid #0B3D91; }
+      #pn-intro .p { font: 800 76px/1 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0B3D91; margin-top: -4px; }
+      #pn-intro .shine { position: absolute; top: 18px; left: 30px; width: 34px; height: 16px; border-radius: 10px; background: rgba(255,255,255,.45); transform: rotate(-30deg); }
+      #pn-intro .words { margin-top: 26px; font: 54px "Permanent Marker", cursive; text-shadow: 3px 3px 0 rgba(0,0,0,.35); white-space: nowrap; animation: pnWords .45s cubic-bezier(.3,1.6,.5,1) .8s both; }
+      #pn-intro .words span:first-child { color: #fff; } #pn-intro .words span:last-child { color: #FFC72C; }
+      @keyframes pnIn { from { opacity: 0; transform: scale(.2) rotate(-360deg); } to { opacity: 1; transform: scale(1) rotate(0deg); } }
+      @keyframes pnSpin2 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes pnWords { from { opacity: 0; transform: translateY(24px) scale(.85) rotate(-4deg); } to { opacity: 1; transform: translateY(0) scale(1) rotate(-4deg); } }
+      @media (prefers-reduced-motion: reduce) { #pn-intro .ball, #pn-intro .words { animation-duration: .01s; animation-delay: 0s; } }
+    </style>
   </head>
 
   <body>
+    <div id="pn-intro" role="button" aria-label="Play Now. Tap to skip the opening animation">
+      <div class="ball" aria-hidden="true"><div class="ring"></div><div class="p">P</div><div class="shine"></div></div>
+      <div class="words" aria-hidden="true"><span>Play </span><span>Now</span></div>
+    </div>
+    <script>
+      window.__pnIntroStart = Date.now();
+      document.getElementById('pn-intro').addEventListener('click', function () { window.__pnIntroSkip = true; window.dispatchEvent(new Event('pn-intro-skip')); });
+    </script>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->

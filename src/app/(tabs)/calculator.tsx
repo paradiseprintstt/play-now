@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Screen, Card, T, H3, Row, Field, Input, Chip, Button, Stats, Stat, NumBall } from '@/components/ui';
 import { NumberPicker } from '@/components/NumberPicker';
 import { DatePicker } from '@/components/DatePicker';
 import { MegaPicker } from '@/components/MegaPicker';
 import { showToast } from '@/components/Toast';
 import { DRAW_NAMES, MARKS, MEGA_NAMES, type DrawTime, type MegaChoice, type Multipliers, megaKeysOf, megaLabel, money, pad2, ticketMath, ttNow } from '@/lib/playwhe';
-import { actions, type CalcTicket, type LineSetup, lineSetup, newCalc, useStore } from '@/lib/store';
-import { useColors } from '@/lib/theme';
+import { actions, getState, type CalcTicket, type LineSetup, lineSetup, newCalc, useStore } from '@/lib/store';
+import { fonts, useColors } from '@/lib/theme';
+import { Text } from 'react-native';
+import { Moro } from '@/components/Moro';
 
 const dayOffset = (base: string, days: number) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
 
@@ -15,6 +18,11 @@ export default function Calculator() {
   const calc = useStore((s) => s.calc);
   const promo = useStore((s) => s.promo);
   const M = actions.activeMult();
+  // The page starts folded: one big button, then one ticket open at a time so the page stays short.
+  const [started, setStarted] = useState(() => calc.some((t) => t.nums.length > 0));
+  const [openKey, setOpenKey] = useState<string | null>(() => calc[calc.length - 1]?.key ?? null);
+  const openLast = () => { const list = getState().calc; setOpenKey(list[list.length - 1]?.key ?? null); };
+  const start = () => { setStarted(true); setOpenKey(calc[0]?.key ?? null); };
   const totals = calc.reduce((a, t) => { const r = slipMath(t, M); return { w: a.w + r.wagered, b: a.b + r.best, u: a.u + r.bestUp, pay: a.pay + r.wagered * t.times.length }; }, { w: 0, b: 0, u: 0, pay: 0 });
 
   return (
@@ -27,11 +35,16 @@ export default function Calculator() {
         <T mute size={12.5} style={{ marginTop: 8 }}>{promo ? 'Mega Mixx Upsize: Mega Ball pays $90, Ultra $120 and Xtreme $130 for each $1, on top of 26 for the number.' : 'Standard payouts: 26 for the number, plus the mega ball payout when your mega plays.'}</T>
       </Card>
 
-      {calc.map((t, i) => <TicketEditor key={t.key} t={t} index={i} M={M} canRemove={calc.length > 1} />)}
+      {!started ? (
+        <StartCard onStart={start} />
+      ) : (<>
+      {calc.map((t, i) => t.key === openKey
+        ? <TicketEditor key={t.key} t={t} index={i} M={M} canRemove={calc.length > 1} onDuplicate={() => { actions.duplicateCalc(t.key); openLast(); }} />
+        : <TicketSummary key={t.key} t={t} index={i} M={M} onOpen={() => setOpenKey(t.key)} />)}
 
-      <View style={{ flexDirection: 'row' }}><Button kind="blue" icon="add" label="Add a ticket" onPress={() => actions.addCalc(ttNow().date)} /></View>
+      <View style={{ flexDirection: 'row' }}><Button kind="blue" icon="add" label="Add another ticket" onPress={() => { actions.addCalc(ttNow().date); openLast(); }} /></View>
 
-      <Card title="All tickets">
+      {calc.length > 1 && <Card title="All tickets">
         <Stats>
           <Stat value={money(totals.w)} label="Wagered" />
           <Stat value={money(totals.b)} label="Best line plays" />
@@ -39,7 +52,8 @@ export default function Calculator() {
         </Stats>
         {totals.pay > 0 && <T bold size={13.5} style={{ marginTop: 8 }}>Total to pay for the draws you picked: {money(totals.pay)}</T>}
         <T mute size={12.5} style={{ marginTop: 8 }}>Amounts above are per draw. Approx winnings, tax may apply.</T>
-      </Card>
+      </Card>}
+      </>)}
     </Screen>
   );
 }
@@ -54,7 +68,7 @@ function slipMath(t: CalcTicket, M: Multipliers) {
   };
 }
 
-function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number; M: Multipliers; canRemove: boolean }) {
+function TicketEditor({ t, index, M, canRemove, onDuplicate }: { t: CalcTicket; index: number; M: Multipliers; canRemove: boolean; onDuplicate: () => void }) {
   const c = useColors();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
@@ -172,7 +186,7 @@ function TicketEditor({ t, index, M, canRemove }: { t: CalcTicket; index: number
       <DrawCost perDraw={sm.wagered} times={t.times} />
       <Row style={{ marginTop: 12 }}>
         <Button icon="bookmark" label={t.times.length > 1 ? `Save ${t.times.length} slips · ${money(sm.wagered * t.times.length)}` : many ? 'Save slip' : 'Save to My tickets'} onPress={save} />
-        <Button kind="ghost" icon="copy" label="Duplicate" onPress={() => actions.duplicateCalc(t.key)} />
+        <Button kind="ghost" icon="copy" label="Duplicate" onPress={onDuplicate} />
       </Row>
       {msg && <T bold size={13} color={msg.ok ? c.green : c.red} style={{ marginTop: 8 }}>{msg.text}</T>}
     </Card>
@@ -199,5 +213,38 @@ function DrawCost({ perDraw, times }: { perDraw: number; times: DrawTime[] }) {
       </View>
       {times.length > 1 && <T mute size={12} style={{ marginTop: 6 }}>Same numbers, played {times.length} separate times. Each draw is its own {money(perDraw)} bet.</T>}
     </View>
+  );
+}
+
+// The first thing on the page: a big yellow button that opens Ticket 1.
+function StartCard({ onStart }: { onStart: () => void }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 12, alignItems: 'center', paddingVertical: 8 }}>
+      <Moro pose="point" size={110} motion="wiggle" />
+      <Pressable accessibilityRole="button" onPress={onStart}
+        style={({ pressed }) => ({ alignSelf: 'stretch', backgroundColor: c.yellow, borderRadius: 20, paddingVertical: 18, paddingHorizontal: 20, alignItems: 'center',
+          borderBottomWidth: pressed ? 2 : 5, borderBottomColor: 'rgba(0,0,0,0.18)', transform: [{ translateY: pressed ? 3 : 0 }] })}>
+        <Text style={{ color: c.onYellow, fontFamily: fonts.display, fontSize: 19 }}>Calculate approximate winnings</Text>
+        <Text style={{ color: c.onYellow, fontFamily: fonts.body, fontSize: 13, opacity: 0.8, marginTop: 2 }}>Pick numbers and amounts to see what you could win</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+// A folded ticket: tap to open it (the open one folds away).
+function TicketSummary({ t, index, M, onOpen }: { t: CalcTicket; index: number; M: Multipliers; onOpen: () => void }) {
+  const c = useColors();
+  const sm = slipMath(t, M);
+  const nums = t.nums.length ? t.nums.map(pad2).join(', ') : 'No numbers yet';
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Ticket ${index + 1}. Tap to edit`} onPress={onOpen}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? c.chip : c.card, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: c.line })}>
+      <View style={{ flex: 1 }}>
+        <T bold size={15}>Ticket {index + 1}</T>
+        <T mute size={12.5}>{nums}{t.nums.length ? ` · ${money(sm.wagered)} per draw · up to ${money(sm.bestUp)}` : ''}</T>
+      </View>
+      <Ionicons name="chevron-down" size={18} color={c.blue2} />
+    </Pressable>
   );
 }

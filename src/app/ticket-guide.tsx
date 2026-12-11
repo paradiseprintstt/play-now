@@ -1,6 +1,7 @@
 // "Reading your ticket": a sample Play Whe ticket where each part can be tapped for an explanation.
 // The layout copies a real ticket printed on 9 Dec 2026.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { actions } from '@/lib/store';
 import { Pressable, Text, View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { T, tap } from '@/components/ui';
@@ -23,6 +24,7 @@ const PARTS: Part[] = [
 export default function TicketGuide() {
   const c = useColors();
   const [sel, setSel] = useState('line');
+  useEffect(() => { actions.finishLesson('ticket'); }, []);
   const part = PARTS.find((p) => p.id === sel)!;
   const ink = '#1C1C1C';
   const mono = { fontFamily: 'Courier New, monospace', color: ink, fontSize: 12.5, letterSpacing: 0.3 } as const;

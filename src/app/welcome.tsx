@@ -1,17 +1,21 @@
 // Beginner's guide: shown once on first open, and from Settings or Learn any time.
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+// Moro explains every slide in a speech bubble. Between slides he leaves and comes back
+// in a different way each time, and the slide's words and pictures slide out and in.
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BallTag, Button, NumBall, T, tap } from '@/components/ui';
-import { Moro } from '@/components/Moro';
+import { Moro, type Pose } from '@/components/Moro';
 import { DRAW_CLOCK, DRAW_NAMES, MARKS } from '@/lib/playwhe';
 import { AGENT_STEPS } from '@/lib/learn';
 import { STANDARD } from '@/config/payouts';
 import { actions } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 
-type Step = { kicker: string; title: string; body: string; art: () => React.ReactNode };
+type MoroIn = 'hop' | 'slide' | 'pop' | 'peek' | 'spin';
+type Step = { kicker: string; title: string; body: string; art?: () => React.ReactNode; pose: Pose; moroIn: MoroIn };
+const native = Platform.OS !== 'web';
 
 export default function Welcome() {
   const c = useColors();
@@ -20,11 +24,14 @@ export default function Welcome() {
 
   const steps: Step[] = [
     {
-      kicker: 'New to Play Whe?', title: 'One number. Four draws a day.',
+      kicker: 'Meet your guide', title: "Hi, I'm Moro!", pose: 'wave', moroIn: 'pop',
+      body: "I'm a morocoy, and I'm mark 25 in Play Whe. I'll show you how the game works in a few quick steps.",
+    },
+    {
+      kicker: 'New to Play Whe?', title: 'One number. Four draws a day.', pose: 'point', moroIn: 'slide',
       body: 'Play Whe is a simple numbers game. There are 36 numbers, called marks, and one is drawn at each of the 4 daily draws. Pick a mark, and if it comes, you win.',
       art: () => (
         <View style={{ gap: 8, width: '100%' }}>
-          <View style={{ alignItems: 'center', marginBottom: 4 }}><Moro pose="wave" size={120} /></View>
           {DRAW_NAMES.map((n, k) => (
             <View key={n} style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: c.card, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14 }}>
               <T bold>{n}</T><T mute>{DRAW_CLOCK[k]}</T>
@@ -34,7 +41,7 @@ export default function Welcome() {
       ),
     },
     {
-      kicker: 'Step 1', title: 'Pick a mark',
+      kicker: 'Step 1', title: 'Pick a mark', pose: 'think', moroIn: 'peek',
       body: 'Every number from 1 to 36 has a traditional name. Some people play their lucky number, some play a mark that matches a dream or something they saw. Any number has the same chance.',
       art: () => (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
@@ -45,7 +52,7 @@ export default function Welcome() {
       ),
     },
     {
-      kicker: 'Step 2', title: 'Choose how much',
+      kicker: 'Step 2', title: 'Choose how much', pose: 'point', moroIn: 'hop',
       body: `You decide how much to play on your mark. If it's drawn, you win ${STANDARD.N} for every $1. So $5 on a mark that plays pays $${5 * STANDARD.N}.`,
       art: () => (
         <View style={{ backgroundColor: c.card, borderRadius: 20, padding: 16, gap: 10, width: '100%' }}>
@@ -58,7 +65,7 @@ export default function Welcome() {
       ),
     },
     {
-      kicker: 'Optional extra', title: 'Mega Mixx balls',
+      kicker: 'Optional extra', title: 'Mega Mixx balls', pose: 'cheer', moroIn: 'spin',
       body: `Each winning number comes with balls. Some are red Mega balls. Add a Mega ball to your play, and if your number comes WITH that ball, you win extra on top. A $5 Mega Ball pays another $${5 * STANDARD.MB}.`,
       art: () => (
         <View style={{ alignItems: 'center', gap: 12 }}>
@@ -68,7 +75,7 @@ export default function Welcome() {
       ),
     },
     {
-      kicker: 'Step 3', title: 'Buy at any NLCB agent',
+      kicker: 'Step 3', title: 'Buy at any NLCB agent', pose: 'wave', moroIn: 'slide',
       body: 'Tell the agent what you want, pay, and keep your ticket safe. Play Now then checks it against the draws for you.',
       art: () => (
         <View style={{ gap: 8, width: '100%' }}>
@@ -86,8 +93,55 @@ export default function Welcome() {
   const last = i === steps.length - 1;
   const done = (to?: '/calculator' | '/learn') => {
     actions.setOnboarded(true);
+    if (last) actions.finishLesson('basics');
     if (router.canGoBack()) router.back();
     if (to) setTimeout(() => router.navigate(to), 50);
+  };
+
+  // Slide change: everything animates out, the step changes, then it all animates back in.
+  const out = useRef(new Animated.Value(0)).current;   // 0 shown, 1 gone
+  const inn = useRef(new Animated.Value(0)).current;   // 0 arriving, 1 settled
+  const moro = useRef(new Animated.Value(0)).current;
+  const bubble = useRef(new Animated.Value(0)).current;
+  const [dir, setDir] = useState(1);
+  const busy = useRef(false);
+  useEffect(() => {
+    out.setValue(0); inn.setValue(0); moro.setValue(0); bubble.setValue(0);
+    Animated.timing(inn, { toValue: 1, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start(() => { busy.current = false; });
+    Animated.sequence([
+      Animated.delay(200),
+      Animated.spring(moro, { toValue: 1, friction: 6, tension: 70, useNativeDriver: native }),
+    ]).start();
+    Animated.sequence([Animated.delay(450), Animated.spring(bubble, { toValue: 1, friction: 7, tension: 90, useNativeDriver: native })]).start();
+  }, [i]);
+  const go = (to: number) => {
+    if (busy.current || to < 0 || to >= steps.length) return;
+    busy.current = true;
+    tap();
+    setDir(to > i ? 1 : -1);
+    Animated.timing(out, { toValue: 1, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: native }).start(() => setI(to));
+  };
+
+  // Words and pictures: slide in from the side we're heading to, slide out the other way.
+  const contentStyle = {
+    opacity: Animated.multiply(inn, Animated.subtract(1, out)),
+    transform: [{ translateX: Animated.add(inn.interpolate({ inputRange: [0, 1], outputRange: [40 * dir, 0] }), out.interpolate({ inputRange: [0, 1], outputRange: [0, -40 * dir] })) }],
+  };
+  // Moro arrives a different way on each slide, and ducks away when leaving.
+  const moroIn: Record<MoroIn, object[]> = {
+    hop: [{ translateY: moro.interpolate({ inputRange: [0, 0.6, 1], outputRange: [120, -14, 0] }) }],
+    slide: [{ translateX: moro.interpolate({ inputRange: [0, 1], outputRange: [-160, 0] }) }],
+    pop: [{ scale: moro.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }],
+    peek: [{ translateY: moro.interpolate({ inputRange: [0, 1], outputRange: [90, 0] }) }, { rotate: moro.interpolate({ inputRange: [0, 1], outputRange: ['-12deg', '0deg'] }) }],
+    spin: [{ rotate: moro.interpolate({ inputRange: [0, 1], outputRange: ['-360deg', '0deg'] }) }, { scale: moro.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
+  };
+  const moroStyle = {
+    opacity: Animated.multiply(moro.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }), Animated.subtract(1, out)),
+    transform: [...moroIn[s.moroIn], { translateY: out.interpolate({ inputRange: [0, 1], outputRange: [0, 60] }) }],
+  };
+  const bubbleStyle = {
+    opacity: Animated.multiply(bubble, Animated.subtract(1, out)),
+    transform: [{ scale: bubble.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }, { translateX: bubble.interpolate({ inputRange: [0, 1], outputRange: [-20, 0] }) }],
   };
 
   return (
@@ -98,21 +152,32 @@ export default function Welcome() {
           <T bold color={c.blue2}>Skip</T>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 24, gap: 18, flexGrow: 1 }}>
-        <View style={{ minHeight: 230, alignItems: 'center', justifyContent: 'center' }}>{s.art()}</View>
-        <View style={{ gap: 8 }}>
+      <ScrollView contentContainerStyle={{ padding: 24, gap: 16, flexGrow: 1, justifyContent: s.art ? 'flex-start' : 'center' }}>
+        {s.art && <Animated.View style={[{ minHeight: 200, alignItems: 'center', justifyContent: 'center' }, contentStyle]}>{s.art()}</Animated.View>}
+        <Animated.View style={[{ gap: 6 }, contentStyle]}>
           <T bold color={c.blue2} size={13}>{s.kicker.toUpperCase()}</T>
           <Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.6, lineHeight: 34 }}>{s.title}</Text>
-          <T size={16} style={{ lineHeight: 24 }}>{s.body}</T>
+        </Animated.View>
+        {/* Moro explains this slide. */}
+        <View style={{ flexDirection: s.art ? 'row' : 'column', alignItems: s.art ? 'flex-end' : 'center', gap: s.art ? 2 : 14 }}>
+          <Animated.View style={moroStyle}><Moro key={i} pose={s.pose} size={s.art ? 108 : 190} motion={s.pose === 'cheer' ? 'cheer' : 'idle'} /></Animated.View>
+          <Animated.View style={[{ flex: s.art ? 1 : undefined, marginBottom: s.art ? 26 : 0 }, bubbleStyle]}>
+            <View style={{ backgroundColor: c.card, borderRadius: 20, borderWidth: 2, borderColor: c.line, borderBottomWidth: 4, padding: 14 }}>
+              <T size={15} style={{ lineHeight: 22 }}>{s.body}</T>
+              {last && <T mute size={12.5} style={{ marginTop: 8 }}>Every draw, each number has the same 1 in 36 chance. Play for fun, with money you can afford to lose.</T>}
+            </View>
+            {s.art
+              ? <View style={{ position: 'absolute', left: -7, bottom: 16, width: 14, height: 14, backgroundColor: c.card, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: c.line, transform: [{ rotate: '45deg' }] }} />
+              : <View style={{ position: 'absolute', alignSelf: 'center', top: -8, width: 14, height: 14, backgroundColor: c.card, borderLeftWidth: 2, borderTopWidth: 2, borderColor: c.line, transform: [{ rotate: '45deg' }] }} />}
+          </Animated.View>
         </View>
-        {last && <T mute size={13}>Every draw, each number has the same 1 in 36 chance. Play for fun, with money you can afford to lose.</T>}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20 }}>
-        {i > 0 && <Button kind="ghost" label="Back" onPress={() => setI(i - 1)} />}
+        {i > 0 && <Button kind="ghost" label="Back" onPress={() => go(i - 1)} />}
         <View style={{ flex: 1 }} />
         {last
           ? <><Button kind="ghost" label="Learn more" onPress={() => done('/learn')} /><Button label="Try it" icon="calculator" onPress={() => done('/calculator')} /></>
-          : <Button label="Next" icon="arrow-forward" onPress={() => setI(i + 1)} />}
+          : <Button label={i === 0 ? "Let's go" : 'Next'} icon="arrow-forward" onPress={() => go(i + 1)} />}
       </View>
     </View>
   );

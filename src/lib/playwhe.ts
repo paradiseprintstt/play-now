@@ -136,8 +136,8 @@ export function stats(list: Draw[]) {
   });
   const nums = Array.from({ length: 36 }, (_, i) => i + 1);
   const since = (n: number) => (lastIdx[n] < 0 ? Infinity : list.length - 1 - lastIdx[n]);
-  const hot = [...nums].sort((a, b) => count[b] - count[a] || lastIdx[b] - lastIdx[a]).slice(0, 5);
-  const overdue = [...nums].sort((a, b) => since(b) - since(a) || a - b).slice(0, 5);
+  const hot = [...nums].sort((a, b) => count[b] - count[a] || lastIdx[b] - lastIdx[a]).slice(0, 10);
+  const overdue = [...nums].sort((a, b) => since(b) - since(a) || a - b).slice(0, 10);
   return { count, lastIdx, withMega, balls, hot, overdue, since, total: list.length };
 }
 

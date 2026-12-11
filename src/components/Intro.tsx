@@ -8,7 +8,35 @@ import { fonts } from '@/lib/theme';
 const BLUE = '#0B3D91', YELLOW = '#FFC72C';
 const native = Platform.OS !== 'web';
 
+const INTRO_MS = 2450; // length of the page's own opening animation (public/index.html)
+
+/** On the web the animation is drawn by the page before the app loads; this waits for it to finish, then fades it away. */
+function WebIntro({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const w = window as unknown as { __pnIntroStart?: number; __pnIntroSkip?: boolean };
+    const el = document.getElementById('pn-intro');
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      el?.classList.add('out');
+      setTimeout(() => el?.remove(), 450);
+      onDone();
+    };
+    const left = w.__pnIntroSkip ? 0 : Math.max(0, INTRO_MS - (Date.now() - (w.__pnIntroStart ?? Date.now())));
+    const id = setTimeout(finish, left);
+    window.addEventListener('pn-intro-skip', finish);
+    return () => { clearTimeout(id); window.removeEventListener('pn-intro-skip', finish); };
+  }, []);
+  return null;
+}
+
 export function Intro({ onDone }: { onDone: () => void }) {
+  if (Platform.OS === 'web' && typeof document !== 'undefined' && document.getElementById('pn-intro')) return <WebIntro onDone={onDone} />;
+  return <NativeIntro onDone={onDone} />;
+}
+
+function NativeIntro({ onDone }: { onDone: () => void }) {
   const spin = useRef(new Animated.Value(0)).current;   // 0 -> 1 first spin, 1 -> 2 second spin
   const ballIn = useRef(new Animated.Value(0)).current;
   const words = useRef(new Animated.Value(0)).current;
