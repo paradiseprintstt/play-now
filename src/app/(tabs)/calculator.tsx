@@ -39,7 +39,7 @@ export default function Calculator() {
         <StartCard onStart={start} />
       ) : (<>
       {calc.map((t, i) => t.key === openKey
-        ? <TicketEditor key={t.key} t={t} index={i} M={M} canRemove={calc.length > 1} onDuplicate={() => { actions.duplicateCalc(t.key); openLast(); }} />
+        ? <TicketEditor key={t.key} t={t} index={i} M={M} canRemove={calc.length > 1} onDuplicate={() => { actions.duplicateCalc(t.key); openLast(); }} onCollapse={() => setOpenKey(null)} />
         : <TicketSummary key={t.key} t={t} index={i} M={M} onOpen={() => setOpenKey(t.key)} />)}
 
       <View style={{ flexDirection: 'row' }}><Button kind="blue" icon="add" label="Add another ticket" onPress={() => { actions.addCalc(ttNow().date); openLast(); }} /></View>
@@ -68,7 +68,7 @@ function slipMath(t: CalcTicket, M: Multipliers) {
   };
 }
 
-function TicketEditor({ t, index, M, canRemove, onDuplicate }: { t: CalcTicket; index: number; M: Multipliers; canRemove: boolean; onDuplicate: () => void }) {
+function TicketEditor({ t, index, M, canRemove, onDuplicate, onCollapse }: { t: CalcTicket; index: number; M: Multipliers; canRemove: boolean; onDuplicate: () => void; onCollapse: () => void }) {
   const c = useColors();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
@@ -117,10 +117,16 @@ function TicketEditor({ t, index, M, canRemove, onDuplicate }: { t: CalcTicket; 
   return (
     <Card accent>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <T bold size={17}>Ticket {index + 1}{many ? ` · ${t.nums.length} numbers` : ''}</T>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Fold ticket ${index + 1}`} onPress={onCollapse} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <T bold size={17}>Ticket {index + 1}{many ? ` · ${t.nums.length} numbers` : ''}</T>
+        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
           <Button small kind="ghost" icon="refresh" label="Reset" onPress={reset} />
           {canRemove && <Button small kind="danger" label="Remove" onPress={() => actions.removeCalc(t.key)} />}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Fold ticket ${index + 1}`} onPress={onCollapse} hitSlop={8}
+            style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
+            <Ionicons name="chevron-up" size={18} color={c.blue2} />
+          </Pressable>
         </View>
       </View>
       <NumberPicker key={pickerKey} value={t.nums} onChange={setNums} />
