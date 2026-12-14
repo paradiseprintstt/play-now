@@ -4,12 +4,12 @@ import { View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Button, Card, T } from '@/components/ui';
 import { MoroSays } from '@/components/Moro';
-import { LESSONS } from '@/components/Lessons';
+import { allLessons } from '@/components/Lessons';
 import { actions, useStore } from '@/lib/store';
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const lesson = LESSONS.find((l) => l.id === id);
+  const lesson = allLessons().find((l) => l.id === id);
   const done = useStore((s) => s.lessonsDone);
   if (!lesson || !lesson.Body) return <Sheet title="Lesson"><T>Lesson not found.</T></Sheet>;
   const Body = lesson.Body;

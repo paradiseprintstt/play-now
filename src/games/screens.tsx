@@ -31,7 +31,7 @@ export function GBall({ n, extra, size = 36 }: { n: number; extra?: boolean; siz
   );
 }
 
-function DrawBalls({ g, x, size = 34 }: { g: GameInfo; x: GameDraw; size?: number }) {
+export function DrawBalls({ g, x, size = 34 }: { g: GameInfo; x: GameDraw; size?: number }) {
   const c = useColors();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>

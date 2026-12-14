@@ -1,18 +1,19 @@
 // Learn: a lesson roadmap. Finished lessons turn gold, the next one is highlighted,
 // and Moro cheers people along. Any lesson can be opened at any time.
-import { GameLearn } from '@/games/screens';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Screen, T, tap } from '@/components/ui';
 import { Moro, MoroSays } from '@/components/Moro';
-import { LESSONS } from '@/components/Lessons';
+import { LESSONS, gameLessons, type Lesson } from '@/components/Lessons';
+import { gameOf } from '@/games/config';
 import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 
 const OFFSETS = [0, -70, -105, -70, 0, 70, 105, 70]; // the path's zigzag
 
-function PlayWheLearn() {
+/** The lesson path. Play Whe uses its own lessons; every other game gets lessons built from its rules. */
+export function LearnRoadmap({ lessons: LESSONS, unit, title = 'Learn to play' }: { lessons: Lesson[]; unit: string; title?: string }) {
   const c = useColors();
   const done = useStore((s) => s.lessonsDone);
   const nextIdx = LESSONS.findIndex((l) => !done.includes(l.id));
@@ -23,14 +24,14 @@ function PlayWheLearn() {
     <Screen>
       <View style={{ gap: 2, marginTop: 6 }}>
         <T mute bold size={13}>New to NLCB games?</T>
-        <Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8 }}>Learn to play</Text>
+        <Text style={{ color: c.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8 }}>{title}</Text>
       </View>
 
       <View style={{ backgroundColor: c.blue, borderRadius: 20, padding: 16, gap: 10, borderBottomWidth: 4, borderBottomColor: 'rgba(0,0,0,0.2)' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View>
-            <Text style={{ color: '#BFD0F5', fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 0.6 }}>UNIT 1</Text>
-            <Text style={{ color: '#fff', fontFamily: fonts.display, fontSize: 21 }}>Play Whe basics</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 0.6 }}>UNIT 1</Text>
+            <Text style={{ color: '#fff', fontFamily: fonts.display, fontSize: 21 }}>{unit}</Text>
           </View>
           <View style={{ borderWidth: 2, borderColor: 'rgba(255,255,255,0.45)', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 10 }}>
             <Text style={{ color: '#fff', fontFamily: fonts.bodyBold, fontSize: 13 }}>{finished} of {LESSONS.length}</Text>
@@ -84,5 +85,7 @@ function PlayWheLearn() {
 // Play Whe has the full screen; the other NLCB games get their own version of it.
 export default function LearnSwitch() {
   const game = useStore((s) => s.game);
-  return game === 'playwhe' ? <PlayWheLearn /> : <GameLearn />;
+  if (game === 'playwhe') return <LearnRoadmap lessons={LESSONS} unit="Play Whe basics" />;
+  const g = gameOf(game);
+  return <LearnRoadmap lessons={gameLessons(g)} unit={`${g.name} basics`} title={`Learn ${g.name}`} />;
 }
