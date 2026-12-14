@@ -9,6 +9,8 @@ import {
   type Draw, type DrawTime, type MegaChoice, type Multipliers, type Ticket,
   DRAW_MINUTES, drawKey, fromTuples, mergeDraws, normaliseCodes, ticketConfig, ttNow,
 } from './playwhe';
+import { GAMES, type GameKey } from '@/games/config';
+import type { GameDraw } from './games-parser';
 
 export type LineSetup = { amt: string; mega: MegaChoice; megaAmt: string };
 /** A slip being built in the calculator: several numbers sharing one setup, with optional per-number changes. */
@@ -27,6 +29,8 @@ type State = {
   lessonsDone: string[]; // Learn roadmap lessons finished
   userDraws: Draw[];
   syncedDraws: Draw[];
+  game: GameKey; // which NLCB game the app is showing
+  games: Partial<Record<GameKey, GameDraw[]>>; // results for the other games
   sync: SyncState;
 };
 
@@ -41,7 +45,7 @@ const migrateCalc = (c: CalcTicket & { num?: number }): CalcTicket => ({ ...c, n
 
 let state: State = {
   ready: false, tickets: [], calc: [], 
-  promo: false, theme: 'auto', onboarded: false, lessonsDone: [], userDraws: [], syncedDraws: [], sync: { status: DRAWS_URL ? 'idle' : 'off' },
+  promo: false, theme: 'auto', onboarded: false, lessonsDone: [], userDraws: [], syncedDraws: [], game: 'playwhe', games: {}, sync: { status: DRAWS_URL ? 'idle' : 'off' },
 };
 const listeners = new Set<() => void>();
 
@@ -64,8 +68,8 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const { tickets, calc, promo, theme, onboarded, lessonsDone, userDraws, syncedDraws } = state;
-    AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, promo, onboarded, lessonsDone, theme, userDraws, syncedDraws })).catch(() => {});
+    const { tickets, calc, promo, theme, onboarded, lessonsDone, userDraws, syncedDraws, game, games } = state;
+    AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, promo, onboarded, lessonsDone, theme, userDraws, syncedDraws, game, games })).catch(() => {});
   }, 250);
 }
 
@@ -93,6 +97,8 @@ export async function hydrate(today: string) {
         lessonsDone: Array.isArray(o.lessonsDone) ? o.lessonsDone : [],
         userDraws: Array.isArray(o.userDraws) ? o.userDraws : [],
         syncedDraws: Array.isArray(o.syncedDraws) ? o.syncedDraws : [],
+        game: GAMES.some((g) => g.key === o.game) ? o.game : 'playwhe',
+        games: o.games && typeof o.games === 'object' ? o.games : {},
         ready: true,
       }, false);
       return;
@@ -105,6 +111,7 @@ export async function hydrate(today: string) {
 export const actions = {
   setTheme: (theme: ThemePref) => set({ theme }),
   setOnboarded: (onboarded: boolean) => set({ onboarded }),
+  setGame: (game: GameKey) => set({ game }),
   finishLesson: (id: string) => { if (!state.lessonsDone.includes(id)) set({ lessonsDone: [...state.lessonsDone, id] }); },
   setPromo: (promo: boolean) => set({ promo }),
   /** Payouts are set in src/config/payouts.ts; users only choose Standard or Upsize. */
@@ -199,6 +206,23 @@ async function fetchFromRaw(): Promise<Tuples> {
   return res.json();
 }
 
+// Other games: one small file each, next to draws.json. Failures are ignored (the last copy stays).
+async function syncGames() {
+  const base = DRAWS_URL?.replace(/draws\.json$/, 'games/');
+  if (!base) return;
+  const got = await Promise.all(GAMES.filter((g) => g.key !== 'playwhe').map(async (g) => {
+    try {
+      const r = await fetch(`${base}${g.key}.json?t=${Math.floor(Date.now() / 60000)}`);
+      if (!r.ok) return null;
+      const j = (await r.json()) as { draws: GameDraw[] };
+      return [g.key, j.draws] as const;
+    } catch { return null; }
+  }));
+  const games = { ...state.games };
+  for (const x of got) if (x) games[x[0]] = x[1];
+  set({ games });
+}
+
 let inFlight = false;
 export async function syncDraws() {
   if (!DRAWS_URL || inFlight) return;
@@ -213,6 +237,7 @@ export async function syncDraws() {
     const before = derive().all.length;
     set({ syncedDraws: incoming });
     const added = derive().all.length - before;
+    await syncGames();
     set({ sync: { status: 'ok', at: Date.now(), added } }, false);
   } catch (e) {
     set({ sync: { status: 'error', at: Date.now(), message: e instanceof Error ? e.message : 'Could not reach the server' } }, false);

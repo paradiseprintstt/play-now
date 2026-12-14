@@ -1,5 +1,6 @@
 // Learn: a lesson roadmap. Finished lessons turn gold, the next one is highlighted,
 // and Moro cheers people along. Any lesson can be opened at any time.
+import { GameLearn } from '@/games/screens';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -11,7 +12,7 @@ import { fonts, useColors } from '@/lib/theme';
 
 const OFFSETS = [0, -70, -105, -70, 0, 70, 105, 70]; // the path's zigzag
 
-export default function Learn() {
+function PlayWheLearn() {
   const c = useColors();
   const done = useStore((s) => s.lessonsDone);
   const nextIdx = LESSONS.findIndex((l) => !done.includes(l.id));
@@ -78,4 +79,10 @@ export default function Learn() {
       </View>
     </Screen>
   );
+}
+
+// Play Whe has the full screen; the other NLCB games get their own version of it.
+export default function LearnSwitch() {
+  const game = useStore((s) => s.game);
+  return game === 'playwhe' ? <PlayWheLearn /> : <GameLearn />;
 }

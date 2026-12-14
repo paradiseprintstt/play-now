@@ -1,12 +1,14 @@
-import { type ReactNode, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { BALL_COLORS, fonts, useColors } from '@/lib/theme';
 import { DRAW_CLOCK, DRAW_NAMES, type Draw, codes, fmtCountdown, fmtCountdownShort, nextDraw, entries, slips } from '@/lib/playwhe';
-import { actions, useDraws, useStore } from '@/lib/store';
+import { actions, syncDraws, useDraws, useStore } from '@/lib/store';
+import { gameOf, nextGameDraw } from '@/games/config';
+import { GameMenu } from './GameMenu';
 import { useTabSwipe } from './useTabSwipe';
 import { InfoTip } from './InfoTip';
 import type { TipKey } from '@/lib/learn';
@@ -18,18 +20,26 @@ export function TopBar() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const tickets = useStore((s) => s.tickets);
+  const gameKey = useStore((s) => s.game);
+  const game = gameOf(gameKey);
+  const [menu, setMenu] = useState(false);
   const { map } = useDraws();
   const pending = slips(entries(tickets, map)).filter((s) => s.status === 'pending').length;
   const [, force] = useState(0);
   useEffect(() => { const id = setInterval(() => force((n) => n + 1), 1000); return () => clearInterval(id); }, []);
-  const nd = nextDraw();
+  const secs = gameKey === 'playwhe' ? nextDraw().secs : nextGameDraw(game).secs;
   return (
     <View style={{ backgroundColor: c.bg, paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={[styles.logo, { backgroundColor: c.yellow }]}><Text style={[styles.logoText, { color: c.onYellow }]}>P</Text></View>
+      {/* Tap the logo (or the menu lines) to open the games menu. */}
+      <Pressable accessibilityRole="button" accessibilityLabel={`Games menu. Now showing ${game.name}`} onPress={() => { tap(); setMenu(true); }}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
+        <Ionicons name="menu" size={22} color={c.ink} />
+        <View style={[styles.logo, { backgroundColor: c.yellow }]}><Text style={[styles.logoText, { color: c.onYellow }]}>{gameKey === 'playwhe' ? 'P' : game.icon}</Text></View>
+      </Pressable>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.brandTitle, { color: c.ink }]}>Play Now</Text>
+        <Text style={[styles.brandTitle, { color: c.ink }]} numberOfLines={1}>{gameKey === 'playwhe' ? 'Play Now' : game.name}</Text>
         <Text numberOfLines={1} style={{ color: c.mute, fontFamily: fonts.body, fontSize: 12, fontVariant: ['tabular-nums'] }} accessibilityRole="timer">
-          Next draw in {fmtCountdownShort(nd.secs)}
+          Next draw in {fmtCountdownShort(secs)}
         </Text>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={c.dark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -37,11 +47,14 @@ export function TopBar() {
         style={({ pressed }) => [styles.iconBtn, { borderColor: c.line, backgroundColor: pressed ? c.chip : c.card }]}>
         <Ionicons name={c.dark ? 'sunny' : 'moon'} size={17} color={c.ink} />
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`My tickets, ${pending} pending`} onPress={() => { tap(); router.push('/my-tickets'); }}
-        style={({ pressed }) => [styles.cart, { borderColor: c.line, backgroundColor: pressed ? c.chip : c.card }]}>
-        <Text style={[styles.cartText, { color: c.ink }]}>My tickets</Text>
-        {pending > 0 && <View style={[styles.badge, { backgroundColor: '#E31E24' }]}><Text style={styles.badgeText}>{pending}</Text></View>}
-      </Pressable>
+      {gameKey === 'playwhe' && (
+        <Pressable accessibilityRole="button" accessibilityLabel={`My tickets, ${pending} pending`} onPress={() => { tap(); router.push('/my-tickets'); }}
+          style={({ pressed }) => [styles.cart, { borderColor: c.line, backgroundColor: pressed ? c.chip : c.card }]}>
+          <Text style={[styles.cartText, { color: c.ink }]}>My tickets</Text>
+          {pending > 0 && <View style={[styles.badge, { backgroundColor: '#E31E24' }]}><Text style={styles.badgeText}>{pending}</Text></View>}
+        </Pressable>
+      )}
+      <GameMenu open={menu} onClose={() => setMenu(false)} />
     </View>
   );
 }
@@ -66,10 +79,46 @@ export function NextDrawCard() {
 export function Screen({ children }: { children: ReactNode }) {
   const c = useColors();
   const swipe = useTabSwipe();
+  // Pull down from the top of the page to check for new results (like reloading).
+  const [refreshing, setRefreshing] = useState(false);
+  const pull = useRef(new Animated.Value(0)).current;
+  const top = useRef(0), startY = useRef<number | null>(null), dist = useRef(0);
+  const refresh = async () => {
+    setRefreshing(true); tap();
+    Animated.timing(pull, { toValue: 60, duration: 120, useNativeDriver: false }).start();
+    await syncDraws();
+    setRefreshing(false);
+    Animated.timing(pull, { toValue: 0, duration: 200, useNativeDriver: false }).start();
+  };
+  const web = Platform.OS === 'web';
+  const touch: Partial<ViewProps> = web ? {
+    onTouchStart: (e: GestureResponderEvent) => { swipe.onTouchStart(e as never); startY.current = top.current <= 0 ? e.nativeEvent.touches[0]?.pageY ?? null : null; dist.current = 0; },
+    onTouchMove: (e: GestureResponderEvent) => {
+      if (startY.current === null || refreshing) return;
+      dist.current = Math.max(0, (e.nativeEvent.touches[0]?.pageY ?? 0) - startY.current);
+      pull.setValue(Math.min(90, dist.current * 0.5));
+    },
+    onTouchEnd: (e: GestureResponderEvent) => {
+      swipe.onTouchEnd(e as never);
+      if (startY.current === null) return;
+      startY.current = null;
+      if (dist.current > 130 && !refreshing) refresh();
+      else Animated.timing(pull, { toValue: 0, duration: 160, useNativeDriver: false }).start();
+    },
+  } : { onTouchStart: swipe.onTouchStart as never, onTouchEnd: swipe.onTouchEnd as never };
+  const spin = pull.interpolate({ inputRange: [0, 90], outputRange: ['0deg', '320deg'] });
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }} onTouchStart={swipe.onTouchStart} onTouchEnd={swipe.onTouchEnd}>
+    <View style={{ flex: 1, backgroundColor: c.bg }} {...touch}>
       <TopBar />
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, paddingBottom: 120, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 70, alignItems: 'center', zIndex: 5,
+        opacity: pull.interpolate({ inputRange: [0, 30, 60], outputRange: [0, 0.6, 1] }), transform: [{ translateY: pull }] }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8 }}>
+          {refreshing ? <ActivityIndicator color={c.blue2} /> : <Animated.View style={{ transform: [{ rotate: spin }] }}><Ionicons name="refresh" size={20} color={c.blue2} /></Animated.View>}
+        </View>
+      </Animated.View>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, paddingBottom: 120, gap: 14 }} keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y; }}
+        refreshControl={web ? undefined : <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.blue2} />}>
         {children}
       </ScrollView>
     </View>

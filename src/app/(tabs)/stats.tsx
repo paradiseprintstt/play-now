@@ -1,5 +1,7 @@
 // Stats: hot and overdue numbers first (each with its own draw range), then all 36 numbers,
 // latest draws, a small draw-totals card and ball types. Every section folds; its description stays visible.
+import { GameStats } from '@/games/screens';
+import { useStore } from '@/lib/store';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -23,7 +25,7 @@ function useRangeStats(all: Draw[], r: Range) {
   }, [all, r.time, r.win]);
 }
 
-export default function StatsScreen() {
+function PlayWheStatsScreen() {
   const c = useColors();
   const { all } = useDraws();
   const [hotR, setHotR] = useState<Range>(ALL_RANGE);
@@ -152,4 +154,10 @@ export default function StatsScreen() {
         lines={play === null ? [] : [`Drawn ${everything.count[play]} times (${fmtPct(pct(everything, play))} of all draws)`, everything.since(play) === Infinity ? 'Not drawn yet' : `Last drawn ${everything.since(play)} draws ago`]} />
     </Screen>
   );
+}
+
+// Play Whe has the full screen; the other NLCB games get their own version of it.
+export default function StatsScreenSwitch() {
+  const game = useStore((s) => s.game);
+  return game === 'playwhe' ? <PlayWheStatsScreen /> : <GameStats />;
 }

@@ -1,5 +1,6 @@
 import { useColorScheme } from 'react-native';
 import { useStore } from './store';
+import { gameOf } from '@/games/config';
 
 // Clean Premium: light cards on a cool grey ground, deep navy type, yellow for
 // the one main action, Play Whe red for mega balls. Dark mode keeps the same roles.
@@ -43,9 +44,21 @@ export const fonts = {
   bodyBold: 'PlusJakartaSans_700Bold',
 };
 
+// Each NLCB game brings its own main and highlight colours; everything else stays the same.
+const cache = new Map<string, Colors>();
 export function useColors(): Colors {
   const system = useColorScheme();
   const pref = useStore((s) => s.theme);
+  const game = useStore((s) => s.game);
   const mode = pref === 'auto' ? system : pref;
-  return mode === 'dark' ? dark : light;
+  const base = mode === 'dark' ? dark : light;
+  if (game === 'playwhe') return base;
+  const key = `${game}|${mode}`;
+  let c = cache.get(key);
+  if (!c) {
+    const g = gameOf(game);
+    c = { ...base, blue: g.color, blue2: base.dark ? '#E8ECF8' : g.color2, yellow: g.hi, onYellow: g.onHi, navy: base.dark ? base.navy : g.color2 };
+    cache.set(key, c);
+  }
+  return c;
 }

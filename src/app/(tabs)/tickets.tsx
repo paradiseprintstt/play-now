@@ -1,3 +1,4 @@
+import { GameTickets } from '@/games/screens';
 import { MoroSays } from '@/components/Moro';
 import { View } from 'react-native';
 import { router } from 'expo-router';
@@ -7,7 +8,7 @@ import { entries, money, slipKeyOf, slips } from '@/lib/playwhe';
 import { useDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
-export default function Tickets() {
+function PlayWheTickets() {
   const c = useColors();
   const tickets = useStore((s) => s.tickets);
   const { map } = useDraws();
@@ -42,4 +43,10 @@ export default function Tickets() {
       </Card>
     </Screen>
   );
+}
+
+// Play Whe has the full screen; the other NLCB games get their own version of it.
+export default function TicketsSwitch() {
+  const game = useStore((s) => s.game);
+  return game === 'playwhe' ? <PlayWheTickets /> : <GameTickets />;
 }

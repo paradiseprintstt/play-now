@@ -1,3 +1,4 @@
+import { GameToday } from '@/games/screens';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { InstallBanner } from '@/components/InstallBanner';
@@ -13,7 +14,7 @@ import { fonts, useColors } from '@/lib/theme';
 const LONG_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const LONG_MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-export default function Today() {
+function PlayWheToday() {
   const c = useColors();
   const { all, map } = useDraws();
   const sync = useStore((s) => s.sync);
@@ -95,4 +96,10 @@ export default function Today() {
       {earlier.length > 0 && <DrawHistory title="Previous draws" sub="Tap the calendar to find a day or a month." draws={earlier} />}
     </Screen>
   );
+}
+
+// Play Whe has the full screen; the other NLCB games get their own version of it.
+export default function TodaySwitch() {
+  const game = useStore((s) => s.game);
+  return game === 'playwhe' ? <PlayWheToday /> : <GameToday />;
 }

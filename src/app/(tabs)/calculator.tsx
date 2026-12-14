@@ -1,3 +1,4 @@
+import { GameCalc } from '@/games/screens';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,7 +15,7 @@ import { Moro } from '@/components/Moro';
 
 const dayOffset = (base: string, days: number) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
 
-export default function Calculator() {
+function PlayWheCalculator() {
   const calc = useStore((s) => s.calc);
   const promo = useStore((s) => s.promo);
   const M = actions.activeMult();
@@ -253,4 +254,10 @@ function TicketSummary({ t, index, M, onOpen }: { t: CalcTicket; index: number; 
       <Ionicons name="chevron-down" size={18} color={c.blue2} />
     </Pressable>
   );
+}
+
+// Play Whe has the full screen; the other NLCB games get their own version of it.
+export default function CalculatorSwitch() {
+  const game = useStore((s) => s.game);
+  return game === 'playwhe' ? <PlayWheCalculator /> : <GameCalc />;
 }
