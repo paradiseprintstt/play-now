@@ -152,6 +152,13 @@ export function ttNow(now = Date.now()) {
   };
 }
 
+/** "Today", "Yesterday", or the date ("Mon 14 Dec"), in Trinidad time. */
+export function dayLabel(d: string, now = Date.now()) {
+  if (d === ttNow(now).date) return 'Today';
+  if (d === ttNow(now - 86400_000).date) return 'Yesterday';
+  return fmtDate(d);
+}
+
 export function nextDraw(now = Date.now()) {
   const { minutes } = ttNow(now);
   let idx = DRAW_MINUTES.findIndex((m) => m > minutes);

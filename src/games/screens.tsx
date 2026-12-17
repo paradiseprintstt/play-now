@@ -6,6 +6,7 @@ import { Button, Card, Chip, KV, Row, Screen, T } from '@/components/ui';
 import { Collapsible } from '@/components/Collapsible';
 import { MoroSays } from '@/components/Moro';
 import { fmtCountdown, fmtDate } from '@/lib/playwhe';
+import { DrawHistory } from '@/components/DrawHistory';
 import type { GameDraw } from '@/lib/games-parser';
 import { syncDraws, useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
@@ -82,22 +83,17 @@ function SyncLine() {
   );
 }
 
-const FIRST = 8;
 function History({ g, draws }: { g: GameInfo; draws: GameDraw[] }) {
-  const c = useColors();
-  const [n, setN] = useState(FIRST);
-  const list = [...draws].reverse().slice(0, n);
   return (
-    <Card title="Previous draws" sub={`Results are saved from 13 Dec 2026 onwards, so the history grows with every draw.`}>
-      {list.length === 0 && <T mute>No results saved yet.</T>}
-      {list.map((x, i) => (
-        <View key={x.d + x.t} style={{ gap: 6, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-          <T mute size={12.5}>{fmtDate(x.d)} · {slotName(g, x.t)}{x.no ? ` · Draw #${x.no}` : ''}</T>
+    <DrawHistory
+      draws={draws} title="Previous draws" sub="Tap the calendar to find a day or a month."
+      row={(x, day) => (
+        <View style={{ flex: 1, gap: 6 }}>
+          <T mute size={12.5}>{day} · {slotName(g, x.t)}{x.no ? ` · Draw #${x.no}` : ''}</T>
           <DrawBalls g={g} x={x} size={30} />
         </View>
-      ))}
-      {draws.length > n && <View style={{ flexDirection: 'row' }}><Button small kind="ghost" icon="chevron-down" label="Show more" onPress={() => setN(n + 20)} /></View>}
-    </Card>
+      )}
+    />
   );
 }
 
@@ -155,6 +151,8 @@ export function GameStats() {
     <Screen>
       <Heading kicker="Past results only, not tips" title={`${g.name} stats`} />
       {!enough && <MoroSays pose="think" size={92}>{`Stats get useful once there are more draws saved. ${draws.length} so far, and it grows with every draw.`}</MoroSays>}
+      {g.key === 'pick2' && <PairStats draws={draws} />}
+      {g.key !== 'pick2' && <>
       <Collapsible title="Hot numbers" sub={`Drawn most often in the ${draws.length} saved draws.`}>
         {hot.map((n, i) => (
           <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
@@ -170,6 +168,7 @@ export function GameStats() {
           </View>
         ))}
       </Collapsible>
+      </>}
       <Collapsible title={g.min === 0 ? 'All digits' : `All ${nums.length} numbers`} open={false} sub="How often each one has come up.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {nums.map((n) => (
@@ -182,6 +181,39 @@ export function GameStats() {
       </Collapsible>
       <T mute size={12}>Every draw is independent: past results don't make any number more likely.</T>
     </Screen>
+  );
+}
+
+/** Pick 2 numbers come as an ordered pair, so its stats count pairs exactly as drawn. */
+function PairStats({ draws }: { draws: GameDraw[] }) {
+  const c = useColors();
+  const count = new Map<string, number>(), last = new Map<string, number>();
+  draws.forEach((x, i) => { const k = x.n.join('-'); count.set(k, (count.get(k) ?? 0) + 1); last.set(k, i); });
+  const keys = [...count.keys()];
+  const since = (k: string) => draws.length - 1 - last.get(k)!;
+  const hot = [...keys].sort((a, b) => count.get(b)! - count.get(a)! || last.get(b)! - last.get(a)!).slice(0, 5);
+  const due = [...keys].sort((a, b) => since(b) - since(a)).slice(0, 5);
+  const never = 36 * 36 - keys.length;
+  const Pair = ({ k }: { k: string }) => (
+    <View style={{ flexDirection: 'row', gap: 3, backgroundColor: c.chip, borderRadius: 999, padding: 3 }}>
+      {k.split('-').map((n, i) => <GBall key={i} n={+n} size={32} />)}
+    </View>
+  );
+  const row = (k: string, i: number, text: string, right?: string) => (
+    <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+      <Pair k={k} /><T bold style={{ flex: 1 }}>{text}</T>{right ? <T mute>{right}</T> : null}
+    </View>
+  );
+  return (
+    <>
+      <Collapsible title="Hot pairs" sub={`Pairs drawn most often, in the order drawn, in the ${draws.length} saved draws.`}>
+        {hot.map((k, i) => row(k, i, `${count.get(k)} ${count.get(k) === 1 ? 'time' : 'times'}`, draws.length ? `${((count.get(k)! / draws.length) * 100).toFixed(1)}%` : undefined))}
+      </Collapsible>
+      <Collapsible title="Overdue pairs" sub="Pairs that have come up before, longest since last drawn.">
+        {due.map((k, i) => row(k, i, `${since(k)} draws ago`))}
+        <T mute size={12.5} style={{ marginTop: 6 }}>{never.toLocaleString('en-US')} of the 1,296 possible pairs haven't come up in the saved draws.</T>
+      </Collapsible>
+    </>
   );
 }
 
