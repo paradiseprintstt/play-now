@@ -9,7 +9,9 @@
 //      * result alerts as soon as a new result lands in the Play Now data on GitHub
 //
 //  - POST /hit          anonymous visit count: a random id made on the phone, the day, phone type, installed or not
-//  - GET  /stats        totals for the owner (counts only, nothing about any one person)
+//  - POST /claim        once only: the owner's phone gets a private key (only a hash of it is stored here)
+//  - GET  /stats        totals for the owner, needs that key (counts only, nothing about any one person)
+//                       To move the owner to another phone, delete the KV key "owner" and claim again.
 //
 // Setup needs one KV namespace bound as SUBS, one D1 database bound as DB, and a cron trigger "* * * * *".
 // No secrets to paste anywhere.
@@ -40,7 +42,7 @@ const MARKS = ['', 'Centipede', 'Old Lady', 'Carriage', 'Dead Man', 'Parson Man'
   'House Cat', 'Parson Wife', 'Shrimps', 'Spider', 'Blind Man', 'Big Snake', 'Donkey'];
 const MEGA = { MB: 'Mega Ball', MU: 'Mega Ultra', MX: 'Mega Xtreme' };
 
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...cors } });
 
 export default {
@@ -66,7 +68,18 @@ export default {
         return json({ ok: true });
       }
       if (url.pathname === '/hit' && req.method === 'POST') return json(await hit(env, await req.json()));
-      if (url.pathname === '/stats') return json(await stats(env));
+      if (url.pathname === '/claim' && req.method === 'POST') {
+        if (await env.SUBS.get('owner')) return json({ error: 'owner already set' }, 403);
+        const key = b64u(crypto.getRandomValues(new Uint8Array(32)));
+        await env.SUBS.put('owner', await sha(key));
+        return json({ key });
+      }
+      if (url.pathname === '/stats') {
+        const owner = await env.SUBS.get('owner');
+        const given = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+        if (!owner || !given || (await sha(given)) !== owner) return json({ error: 'owner only' }, 403);
+        return json(await stats(env));
+      }
       if (url.pathname === '/') return json({ ok: true, app: 'Play Now notifications' });
       return json({ error: 'not found' }, 404);
     } catch (e) {
@@ -292,6 +305,8 @@ async function hkdf(salt, ikm, info, len) {
   const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, len * 8));
 }
+
+async function sha(text) { return b64u(await crypto.subtle.digest('SHA-256', utf8(text))); }
 
 async function subKey(endpoint) {
   const h = await crypto.subtle.digest('SHA-256', utf8(endpoint));

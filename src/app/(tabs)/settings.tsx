@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
-import { UsageCard } from '@/components/UsageCard';
+import { UsageLine } from '@/components/UsageCard';
 import { router } from 'expo-router';
 import { Screen, Card, T, Row, Chip, Button, Input } from '@/components/ui';
 import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/store';
@@ -31,7 +31,6 @@ export default function Settings() {
       </Card>
 
       <NotifyCard />
-      <UsageCard />
 
       <Card title="Draw updates" sub={syncConfigured()
         ? 'Play Now checks for new results when you open it and every few minutes while it is open.'
@@ -64,6 +63,7 @@ export default function Settings() {
       </Card>
 
       <Card title="About">
+        <UsageLine />
         <Pressable onPress={() => { const n = taps + 1; setTaps(n); if (n >= 5) { setTaps(0); router.push('/owner'); } }} accessibilityLabel={`Version ${APP_BUILD}`}>
           <T mute size={12} style={{ marginBottom: 6 }}>Version {APP_BUILD}</T>
         </Pressable>
