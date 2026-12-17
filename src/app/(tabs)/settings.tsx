@@ -6,7 +6,7 @@ import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/st
 import { useColors } from '@/lib/theme';
 import { NotifyCard } from '@/components/NotifyCard';
 
-export const APP_BUILD = '4.5 (17 Dec 2026)';
+export const APP_BUILD = '4.6 (17 Dec 2026)';
 
 export default function Settings() {
   const c = useColors();

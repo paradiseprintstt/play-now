@@ -1,3 +1,4 @@
+import { useStore } from '@/lib/store';
 import { Tabs } from 'expo-router';
 import { Easing, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +19,8 @@ export default function TabLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const game = useStore((s) => s.game);
+  const jackpotTab = (name: string) => game === 'lottoplus' && name === 'calculator';
   return (
     <Tabs screenOptions={{
       headerShown: false,
@@ -40,8 +43,8 @@ export default function TabLayout() {
     }}>
       {TABS.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{
-          title: t.title,
-          tabBarIcon: ({ color, size, focused }) => <Ionicons name={(focused ? t.icon : `${t.icon}-outline`) as Icon} size={size} color={color as string} />,
+          title: jackpotTab(t.name) ? 'Jackpot' : t.title,
+          tabBarIcon: ({ color, size, focused }) => <Ionicons name={(focused ? (jackpotTab(t.name) ? 'trophy' : t.icon) : `${jackpotTab(t.name) ? 'trophy' : t.icon}-outline`) as Icon} size={size} color={color as string} />,
         }} />
       ))}
     </Tabs>

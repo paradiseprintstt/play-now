@@ -1,3 +1,4 @@
+import { JackpotRoadmap } from '@/games/jackpot';
 import { GameCalc } from '@/games/screens';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -259,5 +260,6 @@ function TicketSummary({ t, index, M, onOpen }: { t: CalcTicket; index: number; 
 // Play Whe has the full screen; the other NLCB games get their own version of it.
 export default function CalculatorSwitch() {
   const game = useStore((s) => s.game);
+  if (game === 'lottoplus') return <JackpotRoadmap />; // Lotto Plus gets the jackpot road instead of a calculator
   return game === 'playwhe' ? <PlayWheCalculator /> : <GameCalc />;
 }

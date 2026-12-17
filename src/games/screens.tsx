@@ -62,7 +62,7 @@ function NextCard({ g }: { g: GameInfo }) {
   );
 }
 
-function Heading({ kicker, title }: { kicker: string; title: string }) {
+export function Heading({ kicker, title }: { kicker: string; title: string }) {
   const c = useColors();
   return (
     <View style={{ gap: 2, marginTop: 6 }}>

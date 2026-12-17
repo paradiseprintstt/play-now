@@ -34,3 +34,6 @@ Other games' history: imported 17 Jun to 16 Dec 2026 from lotteryguru.com (scrip
 3a. Practice mini game: a pretend Play Whe draw people can play while waiting between draws (no real money). Each NLCB game later gets its own.
 4. Play again (copy a past ticket), optional weekly spend limit, symbol lookup.
 5. Store submission (see README).
+
+## Lotto Plus jackpot (v4.6)
+The Calc tab is the "Jackpot road" for Lotto Plus (src/games/jackpot.tsx), and a gold jackpot pill shows in the top bar on every Lotto Plus screen. Jackpots come from the "Next Estimated Jackpot" saved with each draw (from 12 Dec 2026). A win is spotted when the jackpot drops. CONFIRMED_WINS holds wins from NLCB releases (last found: 31 Dec 2025, $6,444,024.06). Ask the owner to confirm any 2026 wins.

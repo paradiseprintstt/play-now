@@ -1,3 +1,4 @@
+import { JackpotPill } from '@/games/jackpot';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,6 +43,7 @@ export function TopBar() {
           Next draw in {fmtCountdownShort(secs)}
         </Text>
       </View>
+      {gameKey === 'lottoplus' && <JackpotPill />}
       <Pressable accessibilityRole="button" accessibilityLabel={c.dark ? 'Switch to light mode' : 'Switch to dark mode'}
         onPress={() => { tap(); actions.setTheme(c.dark ? 'light' : 'dark'); }}
         style={({ pressed }) => [styles.iconBtn, { borderColor: c.line, backgroundColor: pressed ? c.chip : c.card }]}>
