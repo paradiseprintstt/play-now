@@ -147,20 +147,19 @@ export function GameStats() {
   const hot = [...nums].sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0)).slice(0, 5);
   const due = [...nums].sort((a, b) => since(b) - since(a)).slice(0, 5);
   const enough = draws.length >= 10;
-  const pairGame = g.key === 'pick2';
-  const [mode, setMode] = useState<'pairs' | 'single'>('pairs');
+  const [mode, setMode] = useState<'drawn' | 'single'>('drawn');
   return (
     <Screen>
       <Heading kicker="Past results only, not tips" title={`${g.name} stats`} />
       {!enough && <MoroSays pose="think" size={92}>{`Stats get useful once there are more draws saved. ${draws.length} so far, and it grows with every draw.`}</MoroSays>}
-      {pairGame && (
+      {(
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          <Chip label="Pairs" on={mode === 'pairs'} onPress={() => setMode('pairs')} />
+          <Chip label={g.key === 'pick2' ? 'Pairs' : 'As drawn'} on={mode === 'drawn'} onPress={() => setMode('drawn')} />
           <Chip label="Single numbers" on={mode === 'single'} onPress={() => setMode('single')} />
         </View>
       )}
-      {pairGame && mode === 'pairs' && <PairStats draws={draws} />}
-      {(!pairGame || mode === 'single') && <>
+      {mode === 'drawn' && (g.key === 'pick2' ? <PairStats draws={draws} /> : <ComboStats g={g} draws={draws} />)}
+      {mode === 'single' && <>
       <Collapsible title="Hot numbers" sub={`Drawn most often in the ${draws.length} saved draws.`}>
         {hot.map((n, i) => (
           <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
@@ -193,6 +192,53 @@ export function GameStats() {
 }
 
 /** Pick 2 numbers come as an ordered pair, so its stats count pairs exactly as drawn. */
+/** Whole results as drawn: results that came up more than once, plus what tends to come together. */
+function ComboStats({ g, draws }: { g: GameInfo; draws: GameDraw[] }) {
+  const c = useColors();
+  const ordered = g.key === 'pick4'; // Pick 4 digits count in order; the lotto-style games are a set of numbers
+  const tally = (keyOf: (x: GameDraw) => string[]) => {
+    const count = new Map<string, number>(), last = new Map<string, string>();
+    for (const x of draws) for (const k of keyOf(x)) { count.set(k, (count.get(k) ?? 0) + 1); last.set(k, x.d); }
+    return [...count.entries()].sort((a, b) => b[1] - a[1] || (last.get(b[0])! > last.get(a[0])! ? 1 : -1)).map(([k, n]) => ({ k, n, d: last.get(k)! }));
+  };
+  const sorted = (x: GameDraw) => [...x.n].sort((a, b) => a - b);
+  const repeats = tally((x) => [(ordered ? x.n : sorted(x)).join('-')]).filter((r) => r.n > 1).slice(0, 5);
+  const second = ordered
+    ? tally((x) => [sorted(x).join('-')]).filter((r) => r.n > 1).slice(0, 5)
+    : tally((x) => { const n = [...new Set(sorted(x))], out: string[] = []; n.forEach((a, i) => n.slice(i + 1).forEach((b) => out.push(`${a}-${b}`))); return out; }).slice(0, 5);
+  const Combo = ({ k }: { k: string }) => (
+    <View style={{ flexDirection: 'row', gap: 3, backgroundColor: c.chip, borderRadius: 999, padding: 3, flexShrink: 1, flexWrap: 'wrap' }}>
+      {k.split('-').map((n, i) => <GBall key={i} n={+n} size={k.split('-').length > 4 ? 26 : 30} />)}
+    </View>
+  );
+  const row = (r: { k: string; n: number; d: string }, i: number) => (
+    <View key={r.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+      <Combo k={r.k} />
+      <View style={{ flex: 1, alignItems: 'flex-end' }}>
+        <T bold>{r.n} times</T>
+        <T mute size={12}>Last {fmtDate(r.d)}</T>
+      </View>
+    </View>
+  );
+  const extra = g.key === 'lottoplus' ? ' The Powerball is left out.' : g.key === 'wfl' ? ' The Cash Ball is left out.' : '';
+  return (
+    <>
+      <Collapsible title="Results that came up again" sub={`${ordered ? 'Exact results, in the order drawn' : 'Whole results, in any order'}, from the ${draws.length} saved draws.${extra}`}>
+        {repeats.length ? repeats.map(row) : <T mute size={13}>No result has come up twice in the {draws.length} saved draws.</T>}
+      </Collapsible>
+      {ordered ? (
+        <Collapsible title="Same digits, any order" sub="The same four digits drawn in a different order still count here.">
+          {second.length ? second.map(row) : <T mute size={13}>No set of digits has come up twice yet.</T>}
+        </Collapsible>
+      ) : (
+        <Collapsible title="Drawn together most" sub={`Two numbers that came up in the same draw most often.${extra}`}>
+          {second.map(row)}
+        </Collapsible>
+      )}
+    </>
+  );
+}
+
 function PairStats({ draws }: { draws: GameDraw[] }) {
   const c = useColors();
   const count = new Map<string, number>(), last = new Map<string, number>();
