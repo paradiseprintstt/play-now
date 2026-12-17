@@ -1,6 +1,9 @@
 name: Fetch results pages (debug)
 # Saves copies of the results pages to the debug-pages branch so the parsers can be written and tested. Run by hand only.
-on: { workflow_dispatch: {} }
+on:
+  workflow_dispatch:
+    inputs:
+      pages: { description: 'Comma-separated URLs', required: true }
 permissions: { contents: write }
 jobs:
   fetch:
@@ -9,14 +12,15 @@ jobs:
     steps:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
+      - env: { PAGES: '${{ inputs.pages }}' }
+        run: |
           mkdir pages && cd pages
           node -e '
             const fs = require("fs");
-            const pages = ["nlcb-pick-2-results","nlcb-pick-4-results","nlcb-cashpot-results","nlcb-lotto-plus-results","nlcb-win-for-life-results"];
+            const pages = (process.env.PAGES || "").split(",").filter(Boolean);
             (async () => { for (const p of pages) {
-              try { const r = await fetch(`https://www.nlcbplaywhelotto.com/${p}/`, { headers: { "User-Agent": "PlayNowApp/1.0 (results check after each draw)" }, signal: AbortSignal.timeout(45000) });
-                    fs.writeFileSync(p + ".html", await r.text()); console.log(p, r.status); }
+              try { const r = await fetch(p, { headers: { "User-Agent": "PlayNowApp/1.0 (results check after each draw)" }, signal: AbortSignal.timeout(45000) });
+                    fs.writeFileSync(p.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "_") + ".html", await r.text()); console.log(p, r.status); }
               catch (e) { console.log(p, "failed", e.message); } } })();'
           git init -q -b debug-pages && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add . && git commit -qm "pages $(date -u +%FT%TZ)"
