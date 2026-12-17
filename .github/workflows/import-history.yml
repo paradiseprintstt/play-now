@@ -1,0 +1,23 @@
+name: Import past results (other games)
+# One-off, run by hand: fills public/games with past results from lotteryguru.com.
+on:
+  workflow_dispatch:
+    inputs:
+      months: { description: 'How many months back', required: false, default: '6' }
+permissions: { contents: write }
+concurrency: { group: draws, cancel-in-progress: false }
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --experimental-strip-types scripts/import-history.mts "${{ inputs.months }}"
+      - run: |
+          if [ -n "$(git status --porcelain public/games)" ]; then
+            git config user.name "play-now-bot"; git config user.email "play-now-bot@users.noreply.github.com"
+            git add public/games && git commit -m "Import past results for the other games"
+            git pull --rebase -q origin main && git push
+          else echo "Nothing to import"; fi
