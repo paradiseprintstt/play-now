@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 /** The notification worker's address. Empty until the worker is set up on Cloudflare. */
-export const PUSH_URL = '';
+export const PUSH_URL = 'https://play-now-push.paradiseprintstt1.workers.dev';
 
 export type PushGame = 'pw' | 'p2' | 'p4' | 'cp' | 'lp' | 'wl';
 export const PUSH_GAMES: { key: PushGame; name: string }[] = [

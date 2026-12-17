@@ -147,12 +147,20 @@ export function GameStats() {
   const hot = [...nums].sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0)).slice(0, 5);
   const due = [...nums].sort((a, b) => since(b) - since(a)).slice(0, 5);
   const enough = draws.length >= 10;
+  const pairGame = g.key === 'pick2';
+  const [mode, setMode] = useState<'pairs' | 'single'>('pairs');
   return (
     <Screen>
       <Heading kicker="Past results only, not tips" title={`${g.name} stats`} />
       {!enough && <MoroSays pose="think" size={92}>{`Stats get useful once there are more draws saved. ${draws.length} so far, and it grows with every draw.`}</MoroSays>}
-      {g.key === 'pick2' && <PairStats draws={draws} />}
-      {g.key !== 'pick2' && <>
+      {pairGame && (
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <Chip label="Pairs" on={mode === 'pairs'} onPress={() => setMode('pairs')} />
+          <Chip label="Single numbers" on={mode === 'single'} onPress={() => setMode('single')} />
+        </View>
+      )}
+      {pairGame && mode === 'pairs' && <PairStats draws={draws} />}
+      {(!pairGame || mode === 'single') && <>
       <Collapsible title="Hot numbers" sub={`Drawn most often in the ${draws.length} saved draws.`}>
         {hot.map((n, i) => (
           <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>

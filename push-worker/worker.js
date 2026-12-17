@@ -222,7 +222,7 @@ async function auth(env, endpoint) {
 
 // ---------- payload encryption (RFC 8291, aes128gcm) ----------
 
-export async function encrypt(p256dh, authSecret, plain) {
+async function encrypt(p256dh, authSecret, plain) {
   const ua = fromB64u(p256dh), secret = fromB64u(authSecret);
   const as = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
   const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey));

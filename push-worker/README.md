@@ -9,7 +9,7 @@ One file, `worker.js`. Free Cloudflare plan is enough. No keys or tokens to copy
 4. Edit code: replace everything with `worker.js`, then Deploy.
 5. The worker's Settings › Bindings › Add › KV namespace. Variable name `SUBS`, namespace `play-now-subs`.
 6. Settings › Trigger events (Cron) › Add `* * * * *` (every minute).
-7. Copy the worker address (like `https://play-now-push.<name>.workers.dev`) into `PUSH_URL` in `src/lib/push.ts` and publish the app.
+7. Live at https://play-now-push.paradiseprintstt1.workers.dev (account paradiseprintstt1). Set as `PUSH_URL` in `src/lib/push.ts`. The dashboard editor was filled with an esbuild-minified copy of worker.js (named exports removed: Workers only allow the default export).
 
 ## What it sends
 - Results for the games each person picked, as soon as the result reaches the Play Now data on GitHub.
