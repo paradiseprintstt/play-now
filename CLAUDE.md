@@ -25,7 +25,8 @@ Read AGENTS.md too (Expo rules: check versioned docs, use `npx expo install`, ru
 `src/data/draws.json` = `{updated, lastDrawNo, draws: [[date, timeIndex, number, codes]]}`. Draw #27763 = 9 Dec 2026 Midday. History is complete with balls to 9 Dec 2026 midday (14 Nov to 9 Dec read from the owner's screenshots and cross-checked with lotteryguru.com numbers). The site shows 8 and 9 Nov as blank. c === '??' means balls unknown; the app supports it for number-only sources. Source search forms use a Cloudflare bot check: do not automate them.
 
 ## Roadmap
-Notifications: images are ready in public/notify (badge-96.png status bar icon, per-type pictures and banners). Owner leaning to Cloudflare (recommended) over OneSignal; countdown alerts 1 hour and 30 minutes before draws, opt-in.
+Notifications (v4.2): web push through a Cloudflare Worker (push-worker/worker.js, setup in push-worker/README.md). Phone side: src/lib/push.ts (PUSH_URL empty until the worker is live) and NotifyCard in Settings. Results per game plus opt-in countdowns 1 hour and 30 minutes before draws. Images in public/notify. Win alerts for saved tickets are not done (tickets live only on the phone).
+Other games' history: imported 17 Jun to 16 Dec 2026 from lotteryguru.com (scripts/import-history.mts, workflow import-history.yml); lotteryguru has no Pick 2 Mega Ball data, so older Pick 2 draws have no mega flag.
 
 1. Fill the history gap; connect drawsUrl.
 2. Push notifications when a saved ticket wins (needs expo-notifications + a server or the GitHub job).

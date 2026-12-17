@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { GAMES, type GameKey } from '@/games/config';
+import { AppState, Platform } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -7,7 +8,7 @@ import { useFonts, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakar
 import { PermanentMarker_400Regular } from '@expo-google-fonts/permanent-marker';
 import { Intro } from '@/components/Intro';
 import { ToastHost } from '@/components/Toast';
-import { getState, hydrate, syncDraws, useStore, waitingFor } from '@/lib/store';
+import { actions, getState, hydrate, syncDraws, useStore, waitingFor } from '@/lib/store';
 import { ttNow } from '@/lib/playwhe';
 import { useColors } from '@/lib/theme';
 
@@ -20,7 +21,16 @@ export default function RootLayout() {
   const ready = useStore((s) => s.ready);
   const c = useColors();
 
-  useEffect(() => { hydrate(ttNow().date).then(syncDraws); }, []);
+  useEffect(() => {
+    hydrate(ttNow().date).then(() => {
+      // A notification opens the app on its game (?game=pick2).
+      if (Platform.OS === 'web') {
+        const g = new URLSearchParams(window.location.search).get('game');
+        if (g && GAMES.some((x) => x.key === g)) actions.setGame(g as GameKey);
+      }
+      syncDraws();
+    });
+  }, []);
 
   // Check for new draws when the app comes to the front, and every few minutes while it's open.
   useEffect(() => {

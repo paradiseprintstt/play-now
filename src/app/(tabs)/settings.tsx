@@ -4,8 +4,9 @@ import { router } from 'expo-router';
 import { Screen, Card, T, Row, Chip, Button, Input } from '@/components/ui';
 import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
+import { NotifyCard } from '@/components/NotifyCard';
 
-export const APP_BUILD = '4.1 (13 Dec 2026)';
+export const APP_BUILD = '4.2 (17 Dec 2026)';
 
 export default function Settings() {
   const c = useColors();
@@ -25,6 +26,8 @@ export default function Settings() {
       <Card title="Appearance" sub="Auto follows your phone. You can also switch with the moon button at the top.">
         <Row gap={6}>{(['auto', 'light', 'dark'] as const).map((v) => <Chip key={v} label={v === 'auto' ? 'Auto' : v === 'light' ? 'Light' : 'Dark'} on={theme === v} onPress={() => actions.setTheme(v)} />)}</Row>
       </Card>
+
+      <NotifyCard />
 
       <Card title="Draw updates" sub={syncConfigured()
         ? 'Play Now checks for new results when you open it and every few minutes while it is open.'
