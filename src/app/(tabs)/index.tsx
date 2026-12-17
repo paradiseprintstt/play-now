@@ -1,3 +1,4 @@
+import { PracticeCard } from '@/components/PracticeCard';
 import { GameToday } from '@/games/screens';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -93,6 +94,7 @@ function PlayWheToday() {
         ? <Card><View style={{ gap: 10 }}><T mute>No tickets for today.</T><View style={{ flexDirection: 'row' }}><Button label="Add a ticket" icon="add" onPress={() => router.push('/calculator')} /></View></View></Card>
         : <StackedSlips slips={mine} />}
 
+      <PracticeCard />
       {earlier.length > 0 && <DrawHistory title="Previous draws" sub="Tap the calendar to find a day or a month." draws={earlier} />}
     </Screen>
   );

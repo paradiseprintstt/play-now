@@ -56,6 +56,9 @@ export function NotifyCard() {
         <Chip label="30 min before" on={p.half} onPress={() => change({ half: !p.half })} />
       </Row>
       <T mute size={12.5} style={{ marginTop: 8 }}>Games that draw at the same time share one reminder.</T>
+      <T mute size={12.5} style={{ marginTop: 4 }}>
+        {p.games.includes('pw') && p.results ? 'Ticket alerts are on: when a Play Whe result comes in, the alert tells you if a ticket you saved here won.' : 'Turn on Play Whe and Results to hear when a ticket you saved here wins.'}
+      </T>
       <Row style={{ marginTop: 12 }} gap={8}>
         <Button kind="blue" label={busy ? 'Saving…' : 'Save'} disabled={!dirty || busy || !p.games.length} onPress={() => save(p)} />
         <Button kind="ghost" label="Turn off" disabled={busy} onPress={() => save({ ...p, on: false })} />

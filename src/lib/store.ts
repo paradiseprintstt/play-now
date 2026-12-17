@@ -1,3 +1,4 @@
+import { mirrorTickets } from '@/lib/watch';
 // App state in one small store (useSyncExternalStore, no extra library).
 // Persisted to AsyncStorage; draw history = bundled + synced + added by hand.
 import { useSyncExternalStore } from 'react';
@@ -70,6 +71,7 @@ function save() {
   saveTimer = setTimeout(() => {
     const { tickets, calc, promo, theme, onboarded, lessonsDone, userDraws, syncedDraws, game, games } = state;
     AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, promo, onboarded, lessonsDone, theme, userDraws, syncedDraws, game, games })).catch(() => {});
+    mirrorTickets(tickets, new Set(derive().map.keys()));
   }, 250);
 }
 

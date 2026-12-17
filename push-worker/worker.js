@@ -8,7 +8,11 @@
 //      * countdown alerts 1 hour and 30 minutes before draws, only for people who turned them on
 //      * result alerts as soon as a new result lands in the Play Now data on GitHub
 //
-// Setup needs one KV namespace bound as SUBS and a cron trigger "* * * * *". No secrets to paste anywhere.
+//  - POST /hit          anonymous visit count: a random id made on the phone, the day, phone type, installed or not
+//  - GET  /stats        totals for the owner (counts only, nothing about any one person)
+//
+// Setup needs one KV namespace bound as SUBS, one D1 database bound as DB, and a cron trigger "* * * * *".
+// No secrets to paste anywhere.
 // Phones' choices are kept in each key's metadata so one list call reads everyone (fits the free plan limits).
 
 const DATA = 'https://raw.githubusercontent.com/paradiseprintstt/play-now/main/public';
@@ -61,6 +65,8 @@ export default {
         if (b.endpoint) await env.SUBS.delete(await subKey(b.endpoint));
         return json({ ok: true });
       }
+      if (url.pathname === '/hit' && req.method === 'POST') return json(await hit(env, await req.json()));
+      if (url.pathname === '/stats') return json(await stats(env));
       if (url.pathname === '/') return json({ ok: true, app: 'Play Now notifications' });
       return json({ error: 'not found' }, 404);
     } catch (e) {
@@ -72,6 +78,49 @@ export default {
     ctx.waitUntil(tick(env));
   },
 };
+
+// ---------- anonymous usage counts (D1) ----------
+
+let tablesReady = false;
+async function tables(env) {
+  if (tablesReady) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, first TEXT, last TEXT, os TEXT, installed INTEGER, version TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS visits (day TEXT, id TEXT, os TEXT, installed INTEGER, game TEXT, PRIMARY KEY (day, id))'),
+  ]);
+  tablesReady = true;
+}
+
+async function hit(env, b) {
+  const id = String(b.id || '');
+  if (!/^[a-z0-9-]{8,40}$/.test(id)) return { error: 'bad id' };
+  const os = ['android', 'ios', 'desktop', 'other'].includes(b.os) ? b.os : 'other';
+  const installed = b.installed ? 1 : 0;
+  const game = String(b.game || '').slice(0, 12);
+  const day = ttNow().date;
+  await tables(env);
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO devices (id, first, last, os, installed, version) VALUES (?1, ?2, ?2, ?3, ?4, ?5) ON CONFLICT(id) DO UPDATE SET last = ?2, os = ?3, installed = MAX(installed, ?4), version = ?5')
+      .bind(id, day, os, installed, String(b.v || '').slice(0, 20)),
+    env.DB.prepare('INSERT OR IGNORE INTO visits (day, id, os, installed, game) VALUES (?1, ?2, ?3, ?4, ?5)').bind(day, id, os, installed, game),
+  ]);
+  return { ok: true };
+}
+
+async function stats(env) {
+  await tables(env);
+  const day = (n) => new Date(Date.now() - 4 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+  const [tot, daily, fresh, oses, games] = await env.DB.batch([
+    env.DB.prepare('SELECT COUNT(*) AS devices, SUM(installed) AS installed, SUM(last >= ?1) AS week, SUM(last >= ?2) AS month FROM devices').bind(day(6), day(29)),
+    env.DB.prepare('SELECT day, COUNT(*) AS users, SUM(installed) AS installed FROM visits WHERE day >= ?1 GROUP BY day ORDER BY day').bind(day(29)),
+    env.DB.prepare('SELECT first AS day, COUNT(*) AS users FROM devices WHERE first >= ?1 GROUP BY first ORDER BY first').bind(day(29)),
+    env.DB.prepare('SELECT os, COUNT(*) AS users FROM devices GROUP BY os'),
+    env.DB.prepare('SELECT game, COUNT(*) AS visits FROM visits WHERE day >= ?1 GROUP BY game').bind(day(29)),
+  ]);
+  let subscribers = 0, cursor;
+  do { const page = await env.SUBS.list({ prefix: 's:', cursor }); subscribers += page.keys.length; cursor = page.list_complete ? null : page.cursor; } while (cursor);
+  return { today: ttNow().date, totals: { ...tot.results[0], subscribers }, daily: daily.results, newDevices: fresh.results, os: oses.results, games: games.results };
+}
 
 // ---------- every minute ----------
 

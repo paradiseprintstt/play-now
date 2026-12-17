@@ -1,3 +1,4 @@
+import { PracticeCard } from '@/components/PracticeCard';
 // Learn: a lesson roadmap. Finished lessons turn gold, the next one is highlighted,
 // and Moro cheers people along. Any lesson can be opened at any time.
 import { Pressable, Text, View } from 'react-native';
@@ -47,6 +48,8 @@ export function LearnRoadmap({ lessons: LESSONS, unit, title = 'Learn to play' }
           : nextIdx === 0 ? 'Start here! The first lesson takes about a minute.'
           : `Nice work! Next up: ${LESSONS[nextIdx].title}.`}
       </MoroSays>
+
+      {unit === 'Play Whe basics' && <PracticeCard />}
 
       <View style={{ alignItems: 'center', gap: 18, paddingVertical: 10 }}>
         {LESSONS.map((l, i) => {

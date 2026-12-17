@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GAMES, type GameKey } from '@/games/config';
+import { countVisit } from '@/lib/usage';
+import { APP_BUILD } from '@/lib/version';
 import { AppState, Platform } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -29,6 +31,7 @@ export default function RootLayout() {
         if (g && GAMES.some((x) => x.key === g)) actions.setGame(g as GameKey);
       }
       syncDraws();
+      countVisit(getState().game, APP_BUILD);
     });
   }, []);
 
@@ -55,6 +58,8 @@ export default function RootLayout() {
         <Stack.Screen name="ticket/[key]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="ticket-guide" options={{ presentation: 'modal' }} />
         <Stack.Screen name="install" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="owner" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="practice" options={{ presentation: 'modal' }} />
         <Stack.Screen name="lesson/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>

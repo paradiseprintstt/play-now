@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Platform, Share, View } from 'react-native';
+import { Platform, Pressable, Share, View } from 'react-native';
+import { UsageCard } from '@/components/UsageCard';
 import { router } from 'expo-router';
 import { Screen, Card, T, Row, Chip, Button, Input } from '@/components/ui';
 import { actions, getDraws, syncConfigured, syncDraws, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 import { NotifyCard } from '@/components/NotifyCard';
 
-export const APP_BUILD = '4.6 (17 Dec 2026)';
+import { APP_BUILD } from '@/lib/version';
+export { APP_BUILD };
 
 export default function Settings() {
   const c = useColors();
@@ -14,6 +16,7 @@ export default function Settings() {
   const userDraws = useStore((s) => s.userDraws);
   const sync = useStore((s) => s.sync);
   const [text, setText] = useState('');
+  const [taps, setTaps] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const restore = () => {
@@ -28,6 +31,7 @@ export default function Settings() {
       </Card>
 
       <NotifyCard />
+      <UsageCard />
 
       <Card title="Draw updates" sub={syncConfigured()
         ? 'Play Now checks for new results when you open it and every few minutes while it is open.'
@@ -60,7 +64,9 @@ export default function Settings() {
       </Card>
 
       <Card title="About">
-        <T mute size={12} style={{ marginBottom: 6 }}>Version {APP_BUILD}</T>
+        <Pressable onPress={() => { const n = taps + 1; setTaps(n); if (n >= 5) { setTaps(0); router.push('/owner'); } }} accessibilityLabel={`Version ${APP_BUILD}`}>
+          <T mute size={12} style={{ marginBottom: 6 }}>Version {APP_BUILD}</T>
+        </Pressable>
         <T mute size={13}>Play Now shows past Play Whe results and works out approximate winnings. Every draw is independent, so hot and overdue numbers are statistics, not predictions. Results come from public results pages and may have gaps. Play Now is not affiliated with NLCB. Winnings are approximate and tax may apply. Play responsibly, and only if you are of legal age.</T>
       </Card>
     </Screen>
