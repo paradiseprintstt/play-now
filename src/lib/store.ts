@@ -194,27 +194,33 @@ export function waitingFor(): DrawTime | null {
 }
 
 type Tuples = { draws: [string, number, number, string][] };
+/** Gives up on a slow request so the app can try another route instead of hanging. */
+const timeout = (ms: number) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
 async function fetchFromApi(): Promise<Tuples> {
   // No custom headers (they'd trigger a CORS preflight); the default reply carries the file base64-encoded.
-  const res = await fetch(`${API_URL}&t=${Date.now()}`);
+  const res = await fetch(`${API_URL}&t=${Date.now()}`, { signal: timeout(15000) });
   if (!res.ok) throw new Error(`API said ${res.status}`);
   const j = (await res.json()) as { content: string };
   const bytes = Uint8Array.from(atob(j.content.replace(/\s/g, '')), (ch) => ch.charCodeAt(0));
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 async function fetchFromRaw(): Promise<Tuples> {
-  const res = await fetch(`${DRAWS_URL}?t=${Math.floor(Date.now() / 60000)}`);
+  const res = await fetch(`${DRAWS_URL}?t=${Math.floor(Date.now() / 60000)}`, { signal: timeout(15000) });
   if (!res.ok) throw new Error(`Server said ${res.status}`);
   return res.json();
 }
 
 // Other games: one small file each, next to draws.json. Failures are ignored (the last copy stays).
+let gamesAt = 0;
 async function syncGames() {
   const base = DRAWS_URL?.replace(/draws\.json$/, 'games/');
   if (!base) return;
+  const open = state.game !== 'playwhe';
+  if (!open && waitingFor() === null && Date.now() - gamesAt < 10 * 60e3) return; // saves data on phones
+  gamesAt = Date.now();
   const got = await Promise.all(GAMES.filter((g) => g.key !== 'playwhe').map(async (g) => {
     try {
-      const r = await fetch(`${base}${g.key}.json?t=${Math.floor(Date.now() / 60000)}`);
+      const r = await fetch(`${base}${g.key}.json?t=${Math.floor(Date.now() / 60000)}`, { signal: timeout(15000) });
       if (!r.ok) return null;
       const j = (await r.json()) as { draws: GameDraw[] };
       return [g.key, j.draws] as const;
@@ -234,7 +240,9 @@ export async function syncDraws() {
     let body: Tuples;
     if (API_URL && waitingFor() !== null) {
       try { body = await fetchFromApi(); } catch { body = await fetchFromRaw(); }
-    } else body = await fetchFromRaw();
+    } else {
+      try { body = await fetchFromRaw(); } catch (e) { if (!API_URL) throw e; body = await fetchFromApi(); } // second route if the first fails
+    }
     const incoming = fromTuples(body.draws);
     const before = derive().all.length;
     set({ syncedDraws: incoming });

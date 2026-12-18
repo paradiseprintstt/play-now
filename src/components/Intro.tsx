@@ -9,11 +9,12 @@ const BLUE = '#0B3D91', YELLOW = '#FFC72C';
 const native = Platform.OS !== 'web';
 
 const INTRO_MS = 2450; // length of the page's own opening animation (public/index.html)
+const QUICK_MS = 550; // the short version shown after the first open of the day
 
 /** On the web the animation is drawn by the page before the app loads; this waits for it to finish, then fades it away. */
 function WebIntro({ onDone }: { onDone: () => void }) {
   useEffect(() => {
-    const w = window as unknown as { __pnIntroStart?: number; __pnIntroSkip?: boolean };
+    const w = window as unknown as { __pnIntroStart?: number; __pnIntroSkip?: boolean; __pnIntroQuick?: boolean };
     const el = document.getElementById('pn-intro');
     let finished = false;
     const finish = () => {
@@ -23,7 +24,7 @@ function WebIntro({ onDone }: { onDone: () => void }) {
       setTimeout(() => el?.remove(), 450);
       onDone();
     };
-    const left = w.__pnIntroSkip ? 0 : Math.max(0, INTRO_MS - (Date.now() - (w.__pnIntroStart ?? Date.now())));
+    const left = w.__pnIntroSkip ? 0 : Math.max(0, (w.__pnIntroQuick ? QUICK_MS : INTRO_MS) - (Date.now() - (w.__pnIntroStart ?? Date.now())));
     const id = setTimeout(finish, left);
     window.addEventListener('pn-intro-skip', finish);
     return () => { clearTimeout(id); window.removeEventListener('pn-intro-skip', finish); };

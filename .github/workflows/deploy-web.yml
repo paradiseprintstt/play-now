@@ -5,7 +5,7 @@ name: Deploy web app
 on:
   push:
     branches: [main]
-    paths-ignore: ['public/draws.json']   # draw updates are read live; no rebuild needed
+    paths-ignore: ['public/draws.json', 'public/games/**']   # result updates are read live; no rebuild needed
   workflow_dispatch: {}
 
 permissions:

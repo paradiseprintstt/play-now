@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { GAMES, type GameKey } from '@/games/config';
 import { countVisit } from '@/lib/usage';
 import { APP_BUILD } from '@/lib/version';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -66,5 +66,21 @@ export default function RootLayout() {
       <ToastHost />
       {intro && <Intro onDone={() => { setIntro(false); if (!getState().onboarded) setTimeout(() => router.push('/welcome'), 60); }} />}
     </>
+  );
+}
+
+/** If a screen ever crashes, show a friendly way back instead of a blank page. */
+export function ErrorBoundary({ retry }: { error: Error; retry: () => Promise<void> }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#F5F7FB', gap: 14 }}>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: '#0B1B3D', textAlign: 'center' }}>Something went wrong</Text>
+      <Text style={{ fontSize: 15, color: '#5B6785', textAlign: 'center' }}>Your tickets are safe on this phone. Try again, or reload the app.</Text>
+      <Pressable onPress={() => { retry(); }} style={{ backgroundColor: '#FFC72C', paddingVertical: 12, paddingHorizontal: 22, borderRadius: 14 }}>
+        <Text style={{ fontWeight: '800', color: '#0B1B3D' }}>Try again</Text>
+      </Pressable>
+      {Platform.OS === 'web' && (
+        <Pressable onPress={() => window.location.assign('/play-now/')}><Text style={{ color: '#0B3D91', fontWeight: '700' }}>Reload the app</Text></Pressable>
+      )}
+    </View>
   );
 }

@@ -37,3 +37,10 @@ Other games' history: imported 17 Jun to 16 Dec 2026 from lotteryguru.com (scrip
 
 ## Lotto Plus jackpot (v4.6)
 The Calc tab is the "Jackpot road" for Lotto Plus (src/games/jackpot.tsx), and a gold jackpot pill shows in the top bar on every Lotto Plus screen. Jackpots come from the "Next Estimated Jackpot" saved with each draw (from 12 Dec 2026). A win is spotted when the jackpot drops. CONFIRMED_WINS holds wins from NLCB releases (last found: 31 Dec 2025, $6,444,024.06). Ask the owner to confirm any 2026 wins.
+
+## Speed and reliability (v4.9)
+- public/sw.js caches the app: app page opens from the phone and refreshes in the background (new versions show on the next open); fingerprinted code/fonts/images are cache-first; other files stale-while-revalidate; GitHub data and the notification server are never cached by the service worker. Bump the cache names (pn-*-v1) if caching ever needs a reset.
+- Intro: full animation on the first open of the Trinidad day, a 0.55 s version after that (localStorage pn.introDay).
+- Data requests time out after 15 s and try the other GitHub route. Other games' files are fetched every 10 min unless one is open or a Play Whe draw is due.
+- Deploys skip result-only commits (public/draws.json, public/games/**).
+- Root ErrorBoundary in src/app/_layout.tsx.

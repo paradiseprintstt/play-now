@@ -1,8 +1,63 @@
-// Play Now service worker. Needed so Android offers "Install app".
-// It passes every request straight to the network (no caching), so users always get the latest version.
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', (e) => { e.respondWith(fetch(e.request)); });
+// Play Now service worker: install prompt, notifications, and caching so the app opens fast and works offline.
+//  - The page itself (HTML): opened from the phone at once and refreshed in the background, so a new version
+//    shows up the next time the app is opened. With no saved copy yet, it comes from the network.
+//  - Code, fonts and pictures with a fingerprint in the name (/_expo/static/, /assets/): saved once, then read
+//    straight from the phone. A new version has new names, so nothing goes stale.
+//  - Other files of ours (icons, notification pictures, manifest): shown from the phone, refreshed in the background.
+//  - Results data from GitHub isn't touched here; the app keeps its own copy.
+const PAGES = 'pn-pages-v1', STATIC = 'pn-static-v1', OTHER = 'pn-other-v1';
+const BASE = '/play-now/';
+
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(PAGES).then((c) => c.add(BASE)).catch(() => {}));
+});
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  const keep = [PAGES, STATIC, OTHER, 'pn-data'];
+  for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+async function appPage(e) {
+  const cache = await caches.open(PAGES);
+  const hit = await cache.match(BASE); // every route serves the same app page
+  const fresh = fetch(e.request, { cache: 'no-cache' }).then((res) => { if (res.ok) cache.put(BASE, res.clone()); return res; });
+  if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
+  return fresh.catch(() => Response.error());
+}
+
+async function cacheFirst(req) {
+  const cache = await caches.open(STATIC);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) {
+    // Drop the older copy of the same bundle (entry-xxxx.js, __common-xxxx.js) so space doesn't pile up.
+    const m = /\/(entry|__common|index)-[0-9a-f]+\.js$/.exec(new URL(req.url).pathname);
+    if (m) for (const k of await cache.keys()) if (k.url.includes('/' + m[1] + '-') && k.url !== req.url) cache.delete(k);
+    cache.put(req, res.clone());
+  }
+  return res;
+}
+
+async function staleWhileRevalidate(e) {
+  const cache = await caches.open(OTHER);
+  const hit = await cache.match(e.request);
+  const fresh = fetch(e.request).then((res) => { if (res.ok) cache.put(e.request, res.clone()); return res; });
+  if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
+  return fresh;
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return; // GitHub data, notification server: straight to network
+  if (req.mode === 'navigate') return e.respondWith(appPage(e));
+  if (url.pathname.includes('/_expo/static/') || url.pathname.includes('/assets/')) return e.respondWith(cacheFirst(req));
+  if (/\.(json)$/.test(url.pathname)) return; // data files: always fresh
+  e.respondWith(staleWhileRevalidate(e));
+});
 
 // Notifications sent by the Play Now notification worker (see push-worker/).
 const MARKS = ['', 'Centipede', 'Old Lady', 'Carriage', 'Dead Man', 'Parson Man', 'Belly', 'Hog', 'Tiger', 'Cattle', 'Monkey', 'Corbeau', 'King', 'Crapaud', 'Money', 'Sick Woman', 'Jamette', 'Pigeon', 'Water Boat', 'Horse', 'Dog', 'Mouth', 'Rat', 'House', 'Queen', 'Morocoy', 'Fowl', 'Little Snake', 'Red Fish', 'Opium Man', 'House Cat', 'Parson Wife', 'Shrimps', 'Spider', 'Blind Man', 'Big Snake', 'Donkey'];

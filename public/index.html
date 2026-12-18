@@ -40,7 +40,8 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@800&display=block" />
+    <!-- Loaded without holding up the page: on a slow connection the intro starts with system fonts and switches when these arrive. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@800&display=swap" media="print" onload="this.media='all'" />
     <style id="pn-intro-style">
       /* Opening animation drawn by the page itself, so it starts the moment the app opens (before the app's code loads). */
       #pn-intro { position: fixed; inset: 0; z-index: 9999; background: #0B3D91; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: opacity .4s ease; }
@@ -51,6 +52,9 @@
       #pn-intro .p { font: 800 76px/1 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0B3D91; margin-top: -4px; }
       #pn-intro .shine { position: absolute; top: 18px; left: 30px; width: 34px; height: 16px; border-radius: 10px; background: rgba(255,255,255,.45); transform: rotate(-30deg); }
       #pn-intro .words { margin-top: 26px; font: 54px "Permanent Marker", cursive; text-shadow: 3px 3px 0 rgba(0,0,0,.35); white-space: nowrap; animation: pnWords .45s cubic-bezier(.3,1.6,.5,1) .8s both; }
+      /* After the first open of the day: a short version. */
+      #pn-intro.quick .ball { animation: pnIn .35s cubic-bezier(.2,.9,.3,1.2) both; }
+      #pn-intro.quick .words { animation: pnWords .25s ease-out .1s both; }
       #pn-intro .words span:first-child { color: #fff; } #pn-intro .words span:last-child { color: #FFC72C; }
       @keyframes pnIn { from { opacity: 0; transform: scale(.2) rotate(-360deg); } to { opacity: 1; transform: scale(1) rotate(0deg); } }
       @keyframes pnSpin2 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -66,6 +70,11 @@
     </div>
     <script>
       window.__pnIntroStart = Date.now();
+      try {
+        var day = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10); // Trinidad day
+        if (localStorage.getItem('pn.introDay') === day) { window.__pnIntroQuick = true; document.getElementById('pn-intro').className = 'quick'; }
+        else localStorage.setItem('pn.introDay', day);
+      } catch (_) {}
       document.getElementById('pn-intro').addEventListener('click', function () { window.__pnIntroSkip = true; window.dispatchEvent(new Event('pn-intro-skip')); });
     </script>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
