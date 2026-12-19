@@ -44,3 +44,6 @@ The Calc tab is the "Jackpot road" for Lotto Plus (src/games/jackpot.tsx), and a
 - Data requests time out after 15 s and try the other GitHub route. Other games' files are fetched every 10 min unless one is open or a Play Whe draw is due.
 - Deploys skip result-only commits (public/draws.json, public/games/**).
 - Root ErrorBoundary in src/app/_layout.tsx.
+
+## Tickets for the other games (v4.11)
+src/games/tickets.ts (model, cost, judge per game, bestCase) and src/games/TicketUI.tsx (form used by Calc in calc mode and by Tickets in save mode; saved list). Stored as `gameTickets` in the store. Only confirmed prizes are counted; unconfirmed ones show "Check with NLCB": Pick 2 Reverse, Pick 4 Front/Back 3 any order, Cash Pot Match 4/5 (shared pot), Lotto Plus tiers below the jackpot. Pick 4 any-order amounts are estimated as $5,500 / number of orderings (official: "up to $1,375"). Pick 2 Mega Ball add-on treated as a fixed +$5 paying $5,000. Lotto Plus ranges come from the highest numbers drawn.

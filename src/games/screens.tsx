@@ -7,6 +7,7 @@ import { Collapsible } from '@/components/Collapsible';
 import { MoroSays } from '@/components/Moro';
 import { fmtCountdown, fmtDate } from '@/lib/playwhe';
 import { DrawHistory } from '@/components/DrawHistory';
+import { GameTicketsScreen, TicketForm } from '@/games/TicketUI';
 import type { GameDraw } from '@/lib/games-parser';
 import { syncDraws, useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
@@ -284,21 +285,16 @@ export function GameCalc() {
   const { g } = useGame();
   return (
     <Screen>
-      <Heading kicker="Winnings" title={`${g.name} prizes`} />
-      <MoroSays pose="think" size={92}>{`A full ${g.name} winnings calculator is coming once every prize amount is confirmed. Here's what's known so far.`}</MoroSays>
+      <Heading kicker="Winnings" title={`${g.name} calculator`} />
+      <TicketForm g={g} mode="calc" />
       <Prizes g={g} />
     </Screen>
   );
 }
 
 export function GameTickets() {
-  const { g } = useGame();
-  return (
-    <Screen>
-      <Heading kicker="Tickets" title={`${g.name} tickets`} />
-      <MoroSays pose="shell" motion="wiggle" size={80}>{`Saving and checking ${g.name} tickets is coming soon. For now, your Play Whe tickets are in the Play Whe game.`}</MoroSays>
-    </Screen>
-  );
+  const { g, draws } = useGame();
+  return <GameTicketsScreen g={g} draws={draws} />;
 }
 
 export function GameLearn() {

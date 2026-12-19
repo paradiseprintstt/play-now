@@ -1,3 +1,4 @@
+import type { GameTicket } from '@/games/tickets';
 import { mirrorTickets } from '@/lib/watch';
 // App state in one small store (useSyncExternalStore, no extra library).
 // Persisted to AsyncStorage; draw history = bundled + synced + added by hand.
@@ -28,6 +29,7 @@ type State = {
   theme: ThemePref;
   onboarded: boolean; // has seen the beginner's guide
   lessonsDone: string[]; // Learn roadmap lessons finished
+  gameTickets: GameTicket[]; // tickets for Pick 2, Pick 4, Cash Pot, Lotto Plus and Win for Life
   userDraws: Draw[];
   syncedDraws: Draw[];
   game: GameKey; // which NLCB game the app is showing
@@ -46,7 +48,7 @@ const migrateCalc = (c: CalcTicket & { num?: number }): CalcTicket => ({ ...c, n
 
 let state: State = {
   ready: false, tickets: [], calc: [], 
-  promo: false, theme: 'auto', onboarded: false, lessonsDone: [], userDraws: [], syncedDraws: [], game: 'playwhe', games: {}, sync: { status: DRAWS_URL ? 'idle' : 'off' },
+  promo: false, theme: 'auto', onboarded: false, lessonsDone: [], gameTickets: [], userDraws: [], syncedDraws: [], game: 'playwhe', games: {}, sync: { status: DRAWS_URL ? 'idle' : 'off' },
 };
 const listeners = new Set<() => void>();
 
@@ -69,8 +71,8 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const { tickets, calc, promo, theme, onboarded, lessonsDone, userDraws, syncedDraws, game, games } = state;
-    AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, promo, onboarded, lessonsDone, theme, userDraws, syncedDraws, game, games })).catch(() => {});
+    const { tickets, calc, promo, theme, onboarded, lessonsDone, userDraws, syncedDraws, game, games, gameTickets } = state;
+    AsyncStorage.setItem(KEY, JSON.stringify({ tickets, calc, promo, onboarded, lessonsDone, theme, userDraws, syncedDraws, game, games, gameTickets })).catch(() => {});
     mirrorTickets(tickets, new Set(derive().map.keys()));
   }, 250);
 }
@@ -101,6 +103,7 @@ export async function hydrate(today: string) {
         syncedDraws: Array.isArray(o.syncedDraws) ? o.syncedDraws : [],
         game: GAMES.some((g) => g.key === o.game) ? o.game : 'playwhe',
         games: o.games && typeof o.games === 'object' ? o.games : {},
+        gameTickets: Array.isArray(o.gameTickets) ? o.gameTickets : [],
         ready: true,
       }, false);
       return;
@@ -114,6 +117,8 @@ export const actions = {
   setTheme: (theme: ThemePref) => set({ theme }),
   setOnboarded: (onboarded: boolean) => set({ onboarded }),
   setGame: (game: GameKey) => set({ game }),
+  addGameTicket: (t: GameTicket) => set({ gameTickets: [t, ...state.gameTickets] }),
+  removeGameTicket: (id: string) => set({ gameTickets: state.gameTickets.filter((t) => t.id !== id) }),
   finishLesson: (id: string) => { if (!state.lessonsDone.includes(id)) set({ lessonsDone: [...state.lessonsDone, id] }); },
   setPromo: (promo: boolean) => set({ promo }),
   /** Payouts are set in src/config/payouts.ts; users only choose Standard or Upsize. */
