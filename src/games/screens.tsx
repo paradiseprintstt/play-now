@@ -5,7 +5,7 @@ import { Linking, Text, View } from 'react-native';
 import { Button, Card, Chip, KV, Row, Screen, T } from '@/components/ui';
 import { Collapsible } from '@/components/Collapsible';
 import { MoroSays } from '@/components/Moro';
-import { fmtCountdown, fmtDate } from '@/lib/playwhe';
+import { addDays, dayLabel, fmtCountdown, fmtDate, ttNow, whenLabel } from '@/lib/playwhe';
 import { DrawHistory } from '@/components/DrawHistory';
 import { GameTicketsScreen, TicketForm } from '@/games/TicketUI';
 import type { GameDraw } from '@/lib/games-parser';
@@ -98,17 +98,37 @@ function History({ g, draws }: { g: GameInfo; draws: GameDraw[] }) {
   );
 }
 
+/** What Moro says on a game's Today page: the last result, any draw still waiting on its result, and the next draw. */
+function gameMoro(g: GameInfo, draws: GameDraw[]) {
+  const now = ttNow();
+  const last = draws[draws.length - 1];
+  const nd = nextGameDraw(g);
+  const nextDate = addDays(now.date, nd.days);
+  const nextLine = `Next draw is ${clock(g.times[nd.slot])} ${whenLabel(nextDate)}.`;
+  const name = (t: number) => (g.times.length > 1 ? clock(g.times[t]) : `${clock(g.times[0])}`);
+  const balls = (x: GameDraw) => `${x.n.join(' - ')}${x.pb !== undefined ? ` + Powerball ${x.pb}` : ''}${x.cb !== undefined ? ` + Cash Ball ${x.cb}` : ''}`;
+  const lastLine = last ? `Last draw: ${balls(last)}, ${last.d === now.date ? '' : `${dayLabel(last.d).toLowerCase()} `}${name(last.t)}.` : '';
+  const wd = new Date(now.date + 'T12:00:00Z').getUTCDay();
+  const pending = g.days.includes(wd)
+    ? g.times.map((m, t) => ({ m, t })).filter(({ m, t }) => now.minutes >= m && now.minutes - m <= 120 && !draws.some((x) => x.d === now.date && x.t === t) && !(last && last.d === now.date && last.t > t))
+    : [];
+  if (pending.length) {
+    const list = pending.map(({ t }) => name(t));
+    return { waiting: true, text: `${lastLine} Waiting on the ${list.join(' and ')} result${list.length > 1 ? 's' : ''}. After that, ${nextLine.charAt(0).toLowerCase()}${nextLine.slice(1)}`.trim() };
+  }
+  return { waiting: false, text: last ? `${lastLine} ${nextLine}` : `${g.name} results will show here after the next draw. ${nextLine}` };
+}
+
 export function GameToday() {
   const { g, draws } = useGame();
   const last = draws[draws.length - 1];
   const four = g.times.length > 1;
   const today = four && last ? draws.filter((x) => x.d === last.d) : [];
+  const moro = gameMoro(g, draws);
   return (
     <Screen>
       <Heading kicker={last ? `Latest results · ${fmtDate(last.d)}` : g.tagline} title={g.name} />
-      <MoroSays pose="point" motion="wiggle" size={92}>
-        {last ? `Last ${g.name} draw: ${last.n.join(' - ')}${last.pb !== undefined ? ` + Powerball ${last.pb}` : ''}${last.cb !== undefined ? ` + Cash Ball ${last.cb}` : ''}.` : `${g.name} results will show here after the next draw.`}
-      </MoroSays>
+      <MoroSays pose={moro.waiting ? 'think' : 'point'} motion={moro.waiting ? 'idle' : 'wiggle'} size={92}>{moro.text}</MoroSays>
       <NextCard g={g} />
       {four ? (
         <Card title={`Draws on ${last ? fmtDate(last.d) : 'today'}`}>

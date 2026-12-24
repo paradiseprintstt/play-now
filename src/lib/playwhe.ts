@@ -159,6 +159,15 @@ export function dayLabel(d: string, now = Date.now()) {
   return fmtDate(d);
 }
 
+/** "today", "tomorrow, Fri 25 Dec" or "on Sat 26 Dec", for Moro's next-draw line. */
+export function whenLabel(d: string, now = Date.now()) {
+  if (d === ttNow(now).date) return 'today';
+  if (d === ttNow(now + 86400_000).date) return `tomorrow, ${fmtDate(d)}`;
+  return `on ${fmtDate(d)}`;
+}
+const addDays = (d: string, n: number) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+export { addDays };
+
 export function nextDraw(now = Date.now()) {
   const { minutes } = ttNow(now);
   let idx = DRAW_MINUTES.findIndex((m) => m > minutes);

@@ -8,7 +8,7 @@ import { StackedSlips } from '@/components/StackedSlips';
 import { DrawHistory } from '@/components/DrawHistory';
 import { MoroSays, type Pose } from '@/components/Moro';
 import { InfoTip } from '@/components/InfoTip';
-import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, drawKey, entries, fmtDate, money, pad2, slips, ttNow } from '@/lib/playwhe';
+import { DRAW_CLOCK, DRAW_MINUTES, DRAW_NAMES, MARKS, addDays, dayLabel, drawKey, entries, fmtDate, money, pad2, slips, ttNow, whenLabel } from '@/lib/playwhe';
 import { syncConfigured, syncDraws, useDraws, useStore, waitingFor } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 
@@ -28,17 +28,27 @@ function PlayWheToday() {
 
   // What Moro says at the top of the page.
   const wonToday = mine.filter((s) => s.status === 'won');
+  // Draws whose time has come today but whose result isn't in the app yet.
+  // (Only the last 2 hours count: an older gap means the result is missing, not on its way.)
+  const pending = [0, 1, 2, 3].filter((t) => now.minutes >= DRAW_MINUTES[t] && now.minutes - DRAW_MINUTES[t] <= 120 && !map.has(drawKey(now.date, t)));
   const lastT = [3, 2, 1, 0].find((t) => map.has(drawKey(now.date, t)));
+  const latest = all[all.length - 1]; // the newest result we have, even from yesterday
   const nextT = [0, 1, 2, 3].find((t) => now.minutes < DRAW_MINUTES[t]);
-  const nextLine = nextT === undefined ? 'That was the last draw for today.' : `Next draw is at ${DRAW_CLOCK[nextT]}.`;
+  const nextDate = nextT === undefined ? addDays(now.date, 1) : now.date;
+  const nextLine = `Next draw is ${DRAW_CLOCK[nextT ?? 0]} ${whenLabel(nextDate)}.`;
+  const lastLine = latest ? `Last draw: ${latest.n} (${MARKS[latest.n]}), ${latest.d === now.date ? '' : `${dayLabel(latest.d).toLowerCase()} `}${DRAW_CLOCK[latest.t]}.` : '';
   let moro: { pose: Pose; motion: 'idle' | 'cheer' | 'wiggle'; text: string };
   if (wonToday.length) moro = { pose: 'cheer', motion: 'cheer', text: `Your ticket won! About ${money(wonToday.reduce((a, s) => a + s.won, 0))} today.` };
-  else if (lastT === undefined) moro = { pose: 'wave', motion: 'idle', text: `Hi, I'm Moro! ${nextT === undefined ? 'No results yet today.' : `First draw is ${DRAW_NAMES[nextT]} at ${DRAW_CLOCK[nextT]}.`}` };
+  else if (pending.length && (lastT === undefined || pending.some((t) => t > lastT))) {
+    // A draw has played but its result isn't posted yet: say so, and don't skip ahead to the draw after it.
+    const waitFor = pending.filter((t) => lastT === undefined || t > lastT).map((t) => DRAW_CLOCK[t]);
+    moro = { pose: 'think', motion: 'idle', text: `${lastLine} Waiting on the ${waitFor.join(' and ')} result${waitFor.length > 1 ? 's' : ''}. After that, ${nextLine.charAt(0).toLowerCase()}${nextLine.slice(1)}`.trim() };
+  } else if (!latest) moro = { pose: 'wave', motion: 'idle', text: `Hi, I'm Moro! ${nextLine}` };
   else {
-    const n = map.get(drawKey(now.date, lastT))!.n;
+    const n = latest.n;
     moro = n === 25
-      ? { pose: 'cheer', motion: 'cheer', text: `Last draw: 25 (Morocoy). That's me! ${nextLine}` }
-      : { pose: 'point', motion: 'wiggle', text: `Last draw: ${n} (${MARKS[n]}). ${nextLine}` };
+      ? { pose: 'cheer', motion: 'cheer', text: `${lastLine.replace('(Morocoy)', '(Morocoy), that\'s me!')} ${nextLine}` }
+      : { pose: 'point', motion: 'wiggle', text: `${lastLine} ${nextLine}` };
   }
 
   const waiting = waitingFor();
